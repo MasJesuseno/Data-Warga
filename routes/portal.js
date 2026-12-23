@@ -3,9 +3,30 @@ const router = require('express').Router();
 const db = require('../config/db');
 const { wrap } = require('../middleware/auth');
 const { catat } = require('../config/log');
+const { boleh } = require('../config/peran');
+const { daftarKK } = require('../config/kk');
 
 // Kolom yang boleh diubah sendiri oleh warga. Data kependudukan inti (NIK, nama, tgl lahir) hanya diubah pengurus.
 const BOLEH_UBAH = ['no_hp', 'email', 'pekerjaan', 'pendidikan', 'status_perkawinan'];
+
+// Isi halaman utama portal satu keluarga
+async function dataKeluarga(kkId, tahunDiminta) {
+  const tahun = Number(tahunDiminta) || new Date().getFullYear();
+  const [[kk]] = await db.query('SELECT * FROM kartu_keluarga WHERE id = ?', [kkId]);
+  const [anggota] = await db.query(`SELECT * FROM warga WHERE kk_id = ? AND status = 'Aktif'
+    ORDER BY FIELD(hubungan_keluarga,'Kepala Keluarga','Suami','Istri','Anak','Menantu','Cucu','Orang Tua','Mertua','Famili Lain','Lainnya'), tanggal_lahir`, [kkId]);
+  const [iuran] = await db.query('SELECT bulan, jumlah, tanggal_bayar FROM iuran WHERE kk_id = ? AND tahun = ?', [kkId, tahun]);
+  const [[kas]] = await db.query("SELECT COALESCE(SUM(CASE WHEN jenis='Masuk' THEN jumlah ELSE -jumlah END),0) AS saldo FROM kas");
+  return { kk, anggota, lunas: Object.fromEntries(iuran.map((i) => [i.bulan, i])), tahun, saldo: kas.saldo };
+}
+
+// Pengurus kependudukan: pratinjau portal sebuah keluarga (hanya lihat). Halaman portal lainnya khusus warga.
+router.get('/', wrap(async (req, res, next) => {
+  if (!boleh(req.session.user, 'kependudukan')) return next();
+  const kkList = await daftarKK();
+  const dipilih = kkList.find((k) => String(k.id) === String(req.query.kk_id));
+  res.render('portal/pratinjau', { title: 'Portal Warga', kkList, pratinjau: true, ...(dipilih ? await dataKeluarga(dipilih.id, req.query.tahun) : { kk: null }) });
+}));
 
 router.use((req, res, next) => {
   if (req.session.user.role !== 'warga') return res.redirect('/dashboard');
@@ -14,15 +35,7 @@ router.use((req, res, next) => {
 });
 
 router.get('/', wrap(async (req, res) => {
-  const kkId = req.session.user.kk_id;
-  const tahun = Number(req.query.tahun) || new Date().getFullYear();
-  const [[kk]] = await db.query('SELECT * FROM kartu_keluarga WHERE id = ?', [kkId]);
-  const [anggota] = await db.query(`SELECT * FROM warga WHERE kk_id = ? AND status = 'Aktif'
-    ORDER BY FIELD(hubungan_keluarga,'Kepala Keluarga','Suami','Istri','Anak','Menantu','Cucu','Orang Tua','Mertua','Famili Lain','Lainnya'), tanggal_lahir`, [kkId]);
-  const [iuran] = await db.query('SELECT bulan, jumlah, tanggal_bayar FROM iuran WHERE kk_id = ? AND tahun = ?', [kkId, tahun]);
-  const [[kas]] = await db.query("SELECT COALESCE(SUM(CASE WHEN jenis='Masuk' THEN jumlah ELSE -jumlah END),0) AS saldo FROM kas");
-  const lunas = Object.fromEntries(iuran.map((i) => [i.bulan, i]));
-  res.render('portal/index', { title: 'Data Keluarga Saya', kk, anggota, lunas, tahun, saldo: kas.saldo });
+  res.render('portal/index', { title: 'Data Keluarga Saya', ...(await dataKeluarga(req.session.user.kk_id, req.query.tahun)) });
 }));
 
 router.get('/anggota/:id/edit', wrap(async (req, res) => {

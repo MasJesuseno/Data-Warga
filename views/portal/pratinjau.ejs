@@ -1,0 +1,14 @@
+<div class="card mb-3"><div class="card-body">
+  <p class="text-muted small">Pilih keluarga untuk melihat halaman utama portal seperti yang dilihat warganya. Hanya untuk dilihat; mengubah data tetap lewat menu Data Warga.</p>
+  <form method="get" action="/portal" class="row g-2">
+    <div class="col-md-8"><select name="kk_id" class="form-select" aria-label="Kartu Keluarga" required>
+      <option value="">- pilih KK -</option>
+      <% kkList.forEach(k => { %><option value="<%= k.id %>" <%= kk && kk.id === k.id ? 'selected' : '' %>><%= k.kepala_keluarga %> — <%= k.no_kk %></option><% }) %>
+    </select></div>
+    <div class="col-md-4 d-flex gap-2">
+      <button class="btn btn-success"><i class="bi bi-eye"></i> Lihat portal</button>
+      <% if (kk) { %><a href="/kk/<%= kk.id %>" class="btn btn-outline-secondary">Detail KK</a><% } %>
+    </div>
+  </form>
+</div></div>
+<% if (kk) { %><%- include('index') %><% } %>

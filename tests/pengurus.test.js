@@ -31,7 +31,7 @@ test('tiap peran hanya bisa membuka bidangnya', async () => {
   }
   assert.equal((await sekre.minta('/kas/tambah', { tanggal: '2026-01-01', jenis: 'Masuk', kategori: 'X', jumlah: 1 })).status, 403);
   assert.equal((await benda.minta(`/kk/${kk}/arsip`, { a: 1 })).status, 403);
-  assert.equal((await sekre.minta('/portal')).ke, '/dashboard');
+  assert.equal((await benda.minta(`/portal?kk_id=${kk}`)).ke, '/dashboard');
 });
 
 test('halaman hanya menampilkan tautan yang boleh dibuka', async () => {
@@ -42,6 +42,29 @@ test('halaman hanya menampilkan tautan yang boleh dibuka', async () => {
   const kk = (await satu('SELECT id FROM kartu_keluarga LIMIT 1')).id;
   const s = (await sekre.minta('/dashboard')).teks + (await sekre.minta(`/kk/${kk}`)).teks + (await sekre.minta('/laporan')).teks;
   assert.doesNotMatch(s, /href="\/(iuran|kas|users|pengaturan|log)/);
+});
+
+test('pintasan Portal Warga: pratinjau keluarga hanya-lihat', async () => {
+  const kk = await buatKK(25); const w = await buatWarga(kk, 26, { ...kepala, nama: 'Pak Pratinjau' });
+  for (const k of [ketua, sekre]) {
+    assert.match((await k.minta('/dashboard')).teks, /href="\/portal"/);
+    const kosong = await k.minta('/portal');
+    assert.equal(kosong.status, 200); assert.doesNotMatch(kosong.teks, /Status Iuran/);
+    const r = await k.minta(`/portal?kk_id=${kk}&tahun=2025`);
+    assert.equal(r.status, 200); assert.match(r.teks, /Pak Pratinjau/); assert.match(r.teks, /Status Iuran Tahun 2025/);
+    assert.ok(r.teks.includes(`kk_id=${kk}&amp;tahun=2024`) || r.teks.includes(`kk_id=${kk}&tahun=2024`));
+    assert.doesNotMatch(r.teks, /\/portal\/anggota/);
+  }
+  assert.doesNotMatch((await benda.minta('/dashboard')).teks, /href="\/portal"/);
+  assert.equal((await ketua.minta(`/portal/anggota/${w}/edit`, { no_hp: '081' })).ke, '/dashboard');
+  assert.equal((await satu('SELECT no_hp FROM warga WHERE id = ?', [w])).no_hp, null);
+  // Warga tidak bisa melihat keluarga lain lewat kk_id
+  const kk2 = await buatKK(27); await buatWarga(kk2, 28, { nama: 'Bu Tetangga' });
+  await ketua.minta('/users/tambah', { username: 'warga27', nama: 'W', role: 'warga', kk_id: kk2, password: 'awal-12345' });
+  const warga = new Klien(); await warga.masuk('warga27', 'awal-12345');
+  await warga.minta('/ganti-password', { lama: 'awal-12345', baru: 'baru-12345', konfirmasi: 'baru-12345' });
+  const p = await warga.minta(`/portal?kk_id=${kk}`);
+  assert.match(p.teks, /Bu Tetangga/); assert.doesNotMatch(p.teks, /Pak Pratinjau/); assert.match(p.teks, /\/portal\/anggota/);
 });
 
 test('ketua bisa mengubah peran pengurus lain, tetapi bukan dirinya atau warga', async () => {

@@ -87,6 +87,7 @@ Dashboard dan laporan ringkas bisa dibuka semua pengurus. Peran diatur Ketua di 
 | Laporan & Export | Statistik usia, agama, pendidikan, pekerjaan, mutasi tahun ini; export Excel (warga, KK, iuran, kas, mutasi) & PDF (rekap warga, laporan kas) |
 | Impor Excel | Menambah banyak KK & warga sekaligus dari file Excel, dengan pratinjau dan pengecekan sebelum disimpan (tombol di menu Kartu Keluarga) |
 | Surat Warga | Surat domisili dan surat pengantar (KTP, KK, SKCK, nikah, kematian, usaha, lainnya). Periksa pengajuan warga, rapikan isian, setujui (nomor otomatis) atau tolak dengan alasan; bisa juga dibuat langsung. Surat bernomor hanya bisa **dibatalkan**, tidak dihapus. Cetak PDF berkop surat |
+| Portal Warga | Pintasan Ketua & Sekretaris untuk melihat halaman utama portal sebuah keluarga (hanya lihat) |
 | Akun Pengguna | Tambah akun pengurus/warga, ubah peran, reset password, hapus akun. Username, nama, email, dan password akun portal warga juga bisa diubah Ketua dari halaman **Edit Data Warga** |
 | Log Aktivitas | Siapa menambah, mengubah, menghapus, atau mengunduh apa dan kapan, dengan nilai sebelum & sesudah. Hanya bisa dibaca |
 | Pengaturan → Email SMTP | Server SMTP (mis. Sumopod), tes kirim email, notifikasi surat, riwayat pengiriman |
