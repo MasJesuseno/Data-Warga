@@ -1,9 +1,27 @@
-<div class="col-12"><label class="form-label">Alamat lengkap sesuai KTP *</label>
-  <textarea name="alamat_ktp" class="form-control" rows="2" required minlength="10" placeholder="mis. Jl. Merdeka No. 5, RT 002/RW 003, Kel. Sukasari, Kec. Bogor Timur, Kota Bogor"><%= s.alamat_ktp || '' %></textarea></div>
-<div class="col-md-5"><label class="form-label">Tinggal di RT ini sejak</label>
+<%# Isian surat. `tetap` = jenis surat tidak bisa diganti (halaman pemeriksaan) %>
+<% const terpilih = s.jenis || 'domisili'; const tetap = !!locals.tetap; %>
+<% if (!tetap) { %>
+<div class="col-12"><label class="form-label">Jenis surat *</label>
+  <select name="jenis" id="jenisSurat" class="form-select" required>
+    <% Object.entries(JS.JENIS).forEach(([k, j]) => { %><option value="<%= k %>" <%= terpilih === k ? 'selected' : '' %>><%= j.label %></option><% }) %>
+  </select>
+  <div class="form-text" data-jenis="domisili">Menerangkan bahwa warga benar tinggal di RT ini walaupun alamat KTP-nya di wilayah lain.</div>
+  <div class="form-text" data-jenis="kematian">Pilih almarhum/almarhumah sebagai warga yang dibuatkan surat.</div></div>
+<% } %>
+<% Object.entries(JS.JENIS).filter(([k]) => !tetap || k === terpilih).forEach(([k, j]) => j.isian.forEach(f => { const nama = JS.namaField(k, f.n); %>
+<div class="col-md-6" data-jenis="<%= k %>"><label class="form-label"><%= f.label %><%= f.wajib ? ' *' : '' %></label>
+  <% if (f.opsi) { %><select name="<%= nama %>" class="form-select" <%= f.wajib ? 'required' : '' %>><option value="">- pilih -</option><% f.opsi.forEach(o => { %><option <%= s[nama] === o ? 'selected' : '' %>><%= o %></option><% }) %></select>
+  <% } else { %><input type="<%= f.tipe || 'text' %>" name="<%= nama %>" value="<%= s[nama] || '' %>" maxlength="200" class="form-control" placeholder="<%= f.contoh || '' %>" <%= f.wajib ? 'required' : '' %>><% } %></div>
+<% })) %>
+<% const wajibKtp = Object.keys(JS.JENIS).filter(k => JS.JENIS[k].alamatKtpWajib), wajibPerlu = Object.keys(JS.JENIS).filter(k => JS.JENIS[k].keperluanWajib); %>
+<div class="col-12"><label class="form-label">Alamat lengkap sesuai KTP</label>
+  <textarea name="alamat_ktp" class="form-control" rows="2" minlength="10" maxlength="255" data-wajib="<%= wajibKtp.join(' ') %>" <%= tetap && wajibKtp.includes(terpilih) ? 'required' : '' %> placeholder="Wajib untuk surat domisili. Selain itu kosongkan bila sama dengan alamat di KK."><%= s.alamat_ktp || '' %></textarea></div>
+<% if (!tetap || terpilih === 'domisili') { %>
+<div class="col-md-5" data-jenis="domisili"><label class="form-label">Tinggal di RT ini sejak</label>
   <input type="date" name="tinggal_sejak" value="<%= s.tinggal_sejak || '' %>" class="form-control"></div>
-<div class="col-md-7"><label class="form-label">Keperluan *</label>
-  <input name="keperluan" value="<%= s.keperluan || '' %>" class="form-control" list="daftar-keperluan" required placeholder="mis. Persyaratan melamar pekerjaan">
+<% } %>
+<div class="col-md-7"><label class="form-label">Keperluan</label>
+  <input name="keperluan" value="<%= s.keperluan || '' %>" class="form-control" list="daftar-keperluan" maxlength="255" data-wajib="<%= wajibPerlu.join(' ') %>" <%= tetap && wajibPerlu.includes(terpilih) ? 'required' : '' %> placeholder="Wajib untuk domisili & lainnya; selain itu terisi otomatis">
   <datalist id="daftar-keperluan">
-    <% ['Persyaratan melamar pekerjaan', 'Pembukaan rekening bank', 'Pendaftaran sekolah anak', 'Pengurusan BPJS', 'Pengajuan kredit / pinjaman', 'Pengurusan izin usaha', 'Pengurusan SIM / SKCK'].forEach(k => { %><option value="<%= k %>"><% }) %>
+    <% ['Persyaratan melamar pekerjaan', 'Pembukaan rekening bank', 'Pendaftaran sekolah anak', 'Pengurusan BPJS', 'Pengajuan kredit / pinjaman', 'Pengurusan izin keramaian', 'Pengurusan SIM'].forEach(k => { %><option value="<%= k %>"><% }) %>
   </datalist></div>

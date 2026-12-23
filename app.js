@@ -19,6 +19,7 @@ const db = require('./config/db');
 const peng = require('./config/pengaturan');
 const { requireLogin, requireAkses } = require('./middleware/auth');
 const aman = require('./middleware/keamanan');
+const jenisSurat = require('./config/jenisSurat');
 const { PERAN, boleh } = require('./config/peran');
 
 if (aman.rahasiaLemah(process.env.SESSION_SECRET)) {
@@ -60,6 +61,7 @@ app.use((req, res, next) => {
   delete req.session.flash;
   res.locals.h = helpers;
   res.locals.PERAN = PERAN;
+  res.locals.JS = jenisSurat;
   res.locals.boleh = (bidang) => boleh(req.session.user, bidang);
   res.locals.path = req.path;
   res.locals.FOTO_KK_MAX_MB = Number(process.env.FOTO_KK_MAX_MB || 5);
@@ -103,6 +105,7 @@ app.use('/', require('./routes/auth'));
 app.use('/portal', requireLogin, require('./routes/portal'));
 app.use('/dashboard', requireAkses('pengurus'), require('./routes/dashboard'));
 app.use('/kk', requireAkses('kependudukan'), require('./routes/kk'));
+app.use('/impor', requireAkses('kependudukan'), require('./routes/impor'));
 app.use('/warga', requireAkses('kependudukan'), require('./routes/warga'));
 app.use('/mutasi', requireAkses('kependudukan'), require('./routes/mutasi'));
 app.use('/iuran', requireAkses('keuangan'), require('./routes/iuran'));

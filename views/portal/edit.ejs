@@ -2,7 +2,7 @@
   <p><strong><%= w.nama %></strong> <span class="text-muted font-monospace small">(NIK <%= w.nik %>)</span></p>
   <form method="post" action="/portal/anggota/<%= w.id %>/edit">
     <div class="row g-3">
-      <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" value="<%= w.email || '' %>" class="form-control" placeholder="untuk kabar surat domisili"></div>
+      <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" value="<%= w.email || '' %>" class="form-control" placeholder="untuk kabar surat"></div>
       <div class="col-md-6"><label class="form-label">No. HP</label><input name="no_hp" value="<%= w.no_hp || '' %>" class="form-control"></div>
       <div class="col-md-6"><label class="form-label">Pekerjaan</label><input name="pekerjaan" value="<%= w.pekerjaan || '' %>" class="form-control"></div>
       <div class="col-md-6"><label class="form-label">Pendidikan Terakhir</label>

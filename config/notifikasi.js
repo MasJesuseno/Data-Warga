@@ -1,4 +1,4 @@
-// Notifikasi email untuk Surat Keterangan Domisili
+// Notifikasi email untuk semua surat
 //  - Pengajuan baru dari warga  → email ke pengurus (admin)
 //  - Surat disetujui            → email ke warga (+ lampiran PDF surat)
 //  - Surat ditolak              → email ke warga (+ alasan)
@@ -6,6 +6,7 @@ const db = require('./db');
 const peng = require('./pengaturan');
 const email = require('./email');
 const h = require('./helpers');
+const { labelSurat } = require('./jenisSurat');
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const daftarEmail = (teks) => String(teks || '').split(/[,;\s]+/).map((e) => e.trim()).filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
@@ -57,11 +58,11 @@ async function suratDiajukan(id) {
   const url = tautan(`/surat/${s.id}`);
   return email.kirimTercatat({
     ke,
-    subjek: `[Pengajuan Baru] Surat Domisili — ${s.nama}`,
-    teks: `Ada pengajuan Surat Keterangan Domisili baru.\n\nNama: ${s.nama}\nNIK: ${s.nik}\nKeperluan: ${s.keperluan}\nAlamat KTP: ${s.alamat_ktp}\nDiajukan oleh: ${s.pengaju || '-'}\n${url ? '\nPeriksa di: ' + url : '\nSilakan buka menu Surat Domisili di aplikasi.'}`,
-    html: bungkus('Pengajuan Surat Domisili Baru', `<p>Ada pengajuan Surat Keterangan Domisili yang menunggu persetujuan:</p>
+    subjek: `[Pengajuan Baru] ${labelSurat(s)} — ${s.nama}`,
+    teks: `Ada pengajuan ${labelSurat(s)} baru.\n\nNama: ${s.nama}\nNIK: ${s.nik}\nKeperluan: ${s.keperluan}\nAlamat KTP: ${s.alamat_ktp}\nDiajukan oleh: ${s.pengaju || '-'}\n${url ? '\nPeriksa di: ' + url : '\nSilakan buka menu Surat di aplikasi.'}`,
+    html: bungkus(`Pengajuan Baru: ${labelSurat(s)}`, `<p>Ada pengajuan ${esc(labelSurat(s))} yang menunggu persetujuan:</p>
       ${tabel([['Nama', s.nama], ['NIK', s.nik], ['Keperluan', s.keperluan], ['Alamat KTP', s.alamat_ktp], ['Diajukan oleh', s.pengaju || '-'], ['Tanggal', h.tanggal(s.created_at)]])}
-      ${tombol(url, 'Periksa Pengajuan') || '<p>Silakan buka menu <b>Surat Domisili</b> di aplikasi.</p>'}`),
+      ${tombol(url, 'Periksa Pengajuan') || '<p>Silakan buka menu <b>Surat</b> di aplikasi.</p>'}`),
   }, 'surat-diajukan');
 }
 
@@ -75,9 +76,9 @@ async function suratDisetujui(id) {
   const url = tautan('/portal/surat');
   return email.kirimTercatat({
     ke,
-    subjek: `Surat Domisili Disetujui — No. ${s.nomor_surat}`,
-    teks: `Yth. ${s.nama},\n\nPengajuan Surat Keterangan Domisili Anda telah DISETUJUI.\n\nNomor surat: ${s.nomor_surat}\nKeperluan: ${s.keperluan}\nBerlaku sampai: ${h.tanggal(s.berlaku_sampai)}\n\nSurat terlampir dalam bentuk PDF dan juga dapat diunduh di aplikasi${url ? ': ' + url : ''}.\n\nPengurus ${peng.semua().nama_rt}`,
-    html: bungkus('Surat Domisili Anda Disetujui', `<p>Yth. <b>${esc(s.nama)}</b>,</p><p>Pengajuan Surat Keterangan Domisili Anda telah <b style="color:#198754">disetujui</b>.</p>
+    subjek: `${labelSurat(s)} Disetujui — No. ${s.nomor_surat}`,
+    teks: `Yth. ${s.nama},\n\nPengajuan ${labelSurat(s)} Anda telah DISETUJUI.\n\nNomor surat: ${s.nomor_surat}\nKeperluan: ${s.keperluan}\nBerlaku sampai: ${h.tanggal(s.berlaku_sampai)}\n\nSurat terlampir dalam bentuk PDF dan juga dapat diunduh di aplikasi${url ? ': ' + url : ''}.\n\nPengurus ${peng.semua().nama_rt}`,
+    html: bungkus(`${labelSurat(s)} Anda Disetujui`, `<p>Yth. <b>${esc(s.nama)}</b>,</p><p>Pengajuan ${esc(labelSurat(s))} Anda telah <b style="color:#198754">disetujui</b>.</p>
       ${tabel([['Nomor surat', s.nomor_surat], ['Keperluan', s.keperluan], ['Tanggal surat', h.tanggal(s.tanggal_surat)], ['Berlaku sampai', h.tanggal(s.berlaku_sampai)]])}
       <p>Surat terlampir dalam bentuk PDF dan siap dicetak.</p>${tombol(url, 'Lihat di Aplikasi')}`),
     lampiran: [{ filename: surat.namaFilePdf(s), content: await surat.pdfBuffer(s), contentType: 'application/pdf' }],
@@ -93,9 +94,9 @@ async function suratDitolak(id) {
   const url = tautan('/portal/surat/ajukan');
   return email.kirimTercatat({
     ke,
-    subjek: `Pengajuan Surat Domisili Belum Dapat Disetujui — ${s.nama}`,
-    teks: `Yth. ${s.nama},\n\nPengajuan Surat Keterangan Domisili Anda (keperluan: ${s.keperluan}) belum dapat disetujui.\n\nAlasan: ${s.catatan}\n\nSilakan perbaiki lalu ajukan kembali${url ? ': ' + url : ' melalui aplikasi'}.\n\nPengurus ${peng.semua().nama_rt}`,
-    html: bungkus('Pengajuan Belum Dapat Disetujui', `<p>Yth. <b>${esc(s.nama)}</b>,</p><p>Pengajuan Surat Keterangan Domisili Anda untuk keperluan <b>${esc(s.keperluan)}</b> belum dapat disetujui.</p>
+    subjek: `Pengajuan ${labelSurat(s)} Belum Dapat Disetujui — ${s.nama}`,
+    teks: `Yth. ${s.nama},\n\nPengajuan ${labelSurat(s)} Anda (keperluan: ${s.keperluan}) belum dapat disetujui.\n\nAlasan: ${s.catatan}\n\nSilakan perbaiki lalu ajukan kembali${url ? ': ' + url : ' melalui aplikasi'}.\n\nPengurus ${peng.semua().nama_rt}`,
+    html: bungkus('Pengajuan Belum Dapat Disetujui', `<p>Yth. <b>${esc(s.nama)}</b>,</p><p>Pengajuan ${esc(labelSurat(s))} Anda untuk keperluan <b>${esc(s.keperluan)}</b> belum dapat disetujui.</p>
       <p style="background:#fff3cd;padding:10px;border-radius:5px"><b>Alasan:</b> ${esc(s.catatan)}</p><p>Silakan perbaiki lalu ajukan kembali.</p>${tombol(url, 'Ajukan Ulang')}`),
   }, 'surat-ditolak');
 }

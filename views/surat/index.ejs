@@ -14,15 +14,14 @@
 </div>
 <div class="card"><div class="table-responsive">
   <table class="table table-hover mb-0 small">
-    <thead class="table-light"><tr><th>Tgl Pengajuan</th><th>Nama / NIK</th><th>Keperluan</th><th>Diajukan oleh</th><th>Status</th><th>Nomor Surat</th><th></th></tr></thead>
+    <thead class="table-light"><tr><th>Tgl Pengajuan</th><th>Nama / NIK</th><th>Surat</th><th>Diajukan oleh</th><th>Status</th><th>Nomor Surat</th><th></th></tr></thead>
     <tbody>
       <% if (!rows.length) { %><tr><td colspan="8" class="text-center text-muted py-4"><%= q ? 'Tidak ada surat yang cocok dengan pencarian.' : (status === 'Diajukan' ? 'Tidak ada pengajuan yang menunggu persetujuan.' : 'Belum ada surat.') %></td></tr><% } %>
       <% rows.forEach(s => { %>
         <tr>
           <td><%= h.tanggal(s.created_at) %></td>
           <td><a href="/surat/<%= s.id %>"><%= s.nama %></a><div class="font-monospace text-muted"><%= s.nik %></div></td>
-          
-          <td class="small"><%= s.keperluan %></td>
+          <td class="small"><b><%= JS.labelSurat(s) %></b><div><%= s.keperluan %></div></td>
           <td class="small"><%= s.pengaju || '-' %> <span class="text-muted">(<%= s.pengaju_role === 'warga' ? 'warga' : 'pengurus' %>)</span></td>
           <td><%- include('../partials/surat-status', { status: s.status }) %></td>
           <td class="small font-monospace"><%= s.nomor_surat || '-' %></td>

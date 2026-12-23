@@ -1,17 +1,17 @@
 <div class="d-flex justify-content-between align-items-start mb-3 gap-2">
-  <p class="text-muted small mb-0">Surat Keterangan Domisili menerangkan bahwa Anda benar tinggal di lingkungan <%= NAMA_RT %>, walaupun alamat KTP Anda berada di wilayah lain. Setelah disetujui pengurus, surat bisa langsung diunduh dan dicetak.</p>
+  <p class="text-muted small mb-0">Ajukan surat domisili atau surat pengantar (KTP, KK, SKCK, nikah, kematian, usaha, dan lainnya) untuk keluarga Anda. Setelah disetujui pengurus, surat bisa langsung diunduh dan dicetak.</p>
   <a href="/portal/surat/ajukan" class="btn btn-success text-nowrap"><i class="bi bi-plus-lg"></i> Ajukan Surat</a>
 </div>
 <div class="card"><div class="table-responsive">
   <table class="table mb-0">
-    <thead class="table-light"><tr><th>Tgl Pengajuan</th><th>Nama</th><th>Keperluan</th><th>Status</th><th>Keterangan</th><th></th></tr></thead>
+    <thead class="table-light"><tr><th>Tgl Pengajuan</th><th>Nama</th><th>Surat</th><th>Status</th><th>Keterangan</th><th></th></tr></thead>
     <tbody>
       <% if (!rows.length) { %><tr><td colspan="6" class="text-center text-muted py-4">Belum ada pengajuan surat.</td></tr><% } %>
       <% rows.forEach(s => { %>
         <tr>
           <td class="text-nowrap"><%= h.tanggal(s.created_at) %></td>
           <td><%= s.nama %></td>
-          <td class="small"><%= s.keperluan %></td>
+          <td class="small"><b><%= JS.labelSurat(s) %></b><div><%= s.keperluan %></div></td>
           <td><%- include('../partials/surat-status', { status: s.status }) %></td>
           <td class="small">
             <% if (s.status === 'Disetujui') { %>No. <span class="font-monospace"><%= s.nomor_surat %></span><br><span class="text-muted">Berlaku s.d. <%= h.tanggal(s.berlaku_sampai) %></span>

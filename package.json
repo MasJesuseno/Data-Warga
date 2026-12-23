@@ -1,6 +1,6 @@
 {
   "name": "pendataan-warga-rt",
-  "version": "6.3.0",
+  "version": "6.4.0",
   "description": "Sistem Pendataan Warga RT (Node.js + MySQL)",
   "main": "app.js",
   "scripts": {
@@ -9,7 +9,7 @@
     "db:init": "node database/init.js",
     "db:seed": "node database/seed.js",
     "backup": "node scripts/backup.js",
-    "test": "node --test tests/aplikasi.test.js tests/pengurus.test.js"
+    "test": "node --test tests/aplikasi.test.js tests/pengurus.test.js tests/surat-impor.test.js"
   },
   "keywords": [],
   "author": "",

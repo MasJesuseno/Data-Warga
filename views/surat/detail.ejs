@@ -22,6 +22,7 @@
         <tr><th>Alamat Domisili</th><td><%= s.alamat_domisili %></td></tr>
         <tr><th>Tinggal sejak</th><td><%= h.tanggal(s.tinggal_sejak) %></td></tr>
         <tr><th>Keperluan</th><td><%= s.keperluan %></td></tr>
+        <% JS.daftarIsian(s).forEach(([f, v]) => { %><tr><th><%= f.label %></th><td><%= f.tipe === 'date' ? h.tanggal(v) : v %></td></tr><% }) %>
         <tr><th>Email warga</th><td><%= s.email_notifikasi || '-' %></td></tr>
         <tr><th>Diajukan</th><td><%= h.tanggal(s.created_at) %> oleh <%= s.pengaju || '-' %></td></tr>
         <% if (s.status !== 'Diajukan') { %><tr><th>Diproses oleh</th><td><%= s.pemroses || '-' %></td></tr><% } %>
@@ -36,9 +37,9 @@
     <% if (s.status === 'Diajukan') { %>
       <div class="card mb-3"><div class="card-body">
         <h2 class="h6">Periksa & rapikan isian</h2>
-        <p class="small text-muted">Pastikan warga ini memang tinggal di alamat domisili di samping.</p>
+        <p class="small text-muted">Pastikan warga ini memang warga di alamat domisili di samping.</p>
         <form method="post" action="/surat/<%= s.id %>/perbarui"><div class="row g-2">
-          <%- include('../partials/surat-fields', { s }) %>
+          <%- include('../partials/surat-fields', { s: JS.keForm(s), tetap: true }) %>
           <div class="col-12"><label class="form-label">Email warga (kabar persetujuan)</label>
             <input type="email" name="email_notifikasi" value="<%= s.email_notifikasi || '' %>" class="form-control" placeholder="kosong = pakai email akun warga KK ini"></div>
           <div class="col-12"><button class="btn btn-sm btn-outline-secondary">Simpan perubahan</button></div>

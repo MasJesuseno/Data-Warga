@@ -106,10 +106,12 @@ CREATE TABLE IF NOT EXISTS kas (
   CONSTRAINT fk_kas_user FOREIGN KEY (dicatat_oleh) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Surat Keterangan Domisili: diajukan warga (atau dibuat pengurus), lalu disetujui/ditolak.
+-- Semua surat (domisili & pengantar): diajukan warga atau dibuat pengurus, lalu disetujui/ditolak.
+-- Nama tabel tetap surat_domisili agar data lama tidak perlu dipindah. Jenis surat: lihat config/jenisSurat.js.
 -- Data diri disalin saat pengajuan agar isi surat tidak berubah bila data warga diedit kemudian.
 CREATE TABLE IF NOT EXISTS surat_domisili (
   id INT AUTO_INCREMENT PRIMARY KEY,
+  jenis VARCHAR(20) NOT NULL DEFAULT 'domisili',
   warga_id INT NULL,
   kk_id INT NULL,
   nik VARCHAR(16) NOT NULL,
@@ -125,6 +127,7 @@ CREATE TABLE IF NOT EXISTS surat_domisili (
   alamat_domisili VARCHAR(255) NOT NULL,
   tinggal_sejak DATE,
   keperluan VARCHAR(255) NOT NULL,
+  data_tambahan TEXT NULL,             -- JSON: isian khusus tiap jenis surat
   email_notifikasi VARCHAR(150) NULL,  -- email warga untuk kabar persetujuan
   status ENUM('Diajukan','Disetujui','Ditolak','Dibatalkan') NOT NULL DEFAULT 'Diajukan',
   catatan VARCHAR(255),

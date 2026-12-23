@@ -18,11 +18,11 @@
     ['/iuran', 'cash-coin', 'Iuran Warga', 0, 'keuangan'],
     ['/kas', 'journal-text', 'Buku Kas', 0, 'keuangan'],
     ['/laporan', 'bar-chart', 'Laporan & Export'],
-    ['/surat', 'envelope-paper', 'Surat Domisili', suratPending, 'kependudukan'],
+    ['/surat', 'envelope-paper', 'Surat Warga', suratPending, 'kependudukan'],
     ['/users', 'person-gear', 'Akun Pengguna', 0, 'sistem'],
     ['/log', 'clock-history', 'Log Aktivitas', 0, 'sistem'],
     ['/pengaturan', 'gear', 'Pengaturan', 0, 'sistem'],
-  ].filter(m => !m[4] || boleh(m[4])) : [['/portal', 'house-heart', 'Keluarga Saya'], ['/portal/surat', 'envelope-paper', 'Surat Domisili']];
+  ].filter(m => !m[4] || boleh(m[4])) : [['/portal', 'house-heart', 'Keluarga Saya'], ['/portal/surat', 'envelope-paper', 'Surat']];
   // menu aktif = awalan path terpanjang yang cocok
   const aktif = menu.map(m => m[0]).filter(href => path === href || path.startsWith(href + '/')).sort((a, b) => b.length - a.length)[0];
 %>

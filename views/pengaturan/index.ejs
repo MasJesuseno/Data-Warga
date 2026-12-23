@@ -35,7 +35,12 @@
           <input name="ketua_rt" value="<%= v.ketua_rt %>" class="form-control" placeholder="Nama di bawah tanda tangan"></div>
         <div class="col-md-6"><label class="form-label">Alamat Sekretariat</label>
           <input name="alamat_sekretariat" value="<%= v.alamat_sekretariat %>" class="form-control"></div>
-        <div class="col-md-6"><label class="form-label">Kode nomor surat</label>
+        <div class="col-md-6"><label class="form-label">Nama Ketua RW</label>
+          <input name="ketua_rw" value="<%= v.ketua_rw %>" class="form-control" placeholder="kosong = titik-titik">
+          <div class="form-text">Untuk kolom "Mengetahui" di surat pengantar.</div></div>
+        <div class="col-md-6"><label class="form-label">Kode surat pengantar</label>
+          <input name="kode_surat_pengantar" value="<%= v.kode_surat_pengantar %>" class="form-control" placeholder="<%= 'SP/RT' + v.rt + '/RW' + v.rw %>"></div>
+        <div class="col-md-6"><label class="form-label">Kode surat domisili</label>
           <input name="kode_surat" value="<%= v.kode_surat %>" class="form-control" placeholder="<%= 'SKD/RT' + v.rt + '/RW' + v.rw %>">
           <div class="form-text">Contoh nomor: 001/<%= v.kode_surat || ('SKD/RT' + v.rt + '/RW' + v.rw) %>/X/<%= new Date().getFullYear() %></div></div>
         <div class="col-md-6"><label class="form-label">Masa berlaku surat</label>
@@ -68,7 +73,7 @@
       <div class="form-text">Sebaiknya <b>PNG berlatar transparan</b> (atau JPG berlatar putih bersih), maks. <%= MAX_MB %> MB. Hanya pengurus yang bisa melihat gambar ini; warga hanya melihatnya di PDF surat yang sudah disetujui.</div>
       <div class="form-check mt-2">
         <input class="form-check-input" type="checkbox" name="ttd_di_surat" value="1" id="ttdSurat" <%= v.ttd_di_surat === '1' ? 'checked' : '' %>>
-        <label class="form-check-label" for="ttdSurat">Cantumkan tanda tangan di Surat Keterangan Domisili</label>
+        <label class="form-check-label" for="ttdSurat">Cantumkan tanda tangan di surat</label>
       </div>
       <% if (v.ttd) { %><button form="hapusTtd" class="btn btn-sm btn-outline-danger mt-2"><i class="bi bi-trash"></i> Hapus tanda tangan</button><% } %>
     </div></div>

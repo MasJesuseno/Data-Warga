@@ -81,7 +81,7 @@
           <td><span class="badge bg-<%= w.status === 'Aktif' ? 'success' : 'secondary' %>"><%= w.status %></span></td>
           <td class="text-end text-nowrap">
             <a href="/warga/<%= w.id %>/edit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
-            <% if (w.status === 'Aktif') { %><a href="/surat/buat?warga_id=<%= w.id %>" class="btn btn-sm btn-outline-success" title="Buat surat domisili"><i class="bi bi-envelope-paper"></i></a>
+            <% if (w.status === 'Aktif') { %><a href="/surat/buat?warga_id=<%= w.id %>" class="btn btn-sm btn-outline-success" title="Buat surat"><i class="bi bi-envelope-paper"></i></a>
             <a href="/mutasi/keluar?warga_id=<%= w.id %>" class="btn btn-sm btn-outline-warning" title="Catat pindah/meninggal"><i class="bi bi-box-arrow-right"></i></a><% } %>
           </td>
         </tr>

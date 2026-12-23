@@ -32,6 +32,8 @@ const bcrypt = require('bcryptjs');
     ['kartu_keluarga', 'diarsipkan_pada', 'TIMESTAMP NULL AFTER status'],
     ['users', 'wajib_ganti_password', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER kk_id'],
     ['users', 'versi_sesi', 'INT NOT NULL DEFAULT 0 AFTER wajib_ganti_password'],
+    ['surat_domisili', 'jenis', "VARCHAR(20) NOT NULL DEFAULT 'domisili' AFTER id"],
+    ['surat_domisili', 'data_tambahan', 'TEXT NULL AFTER keperluan'],
     ['mutasi', 'kepala_baru_id', 'INT NULL AFTER keterangan'],
     ['mutasi', 'hubungan_lama', 'VARCHAR(30) NULL AFTER kepala_baru_id'],
   ];

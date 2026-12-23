@@ -47,28 +47,29 @@ router.get('/foto-kk', wrap(async (req, res) => {
   require('../config/fotoKK').kirim(res, kk && kk.foto_kk, req.query.unduh === '1');
 }));
 
-// ---------- Surat Keterangan Domisili (warga) ----------
+// ---------- Surat domisili & pengantar (warga) ----------
+const js = require('../config/jenisSurat');
+const anggotaSurat = async (kkId) => (await db.query("SELECT id, nik, nama, email, status FROM warga WHERE kk_id = ? AND status IN ('Aktif', 'Meninggal') ORDER BY nama", [kkId]))[0];
 const surat = require('../config/surat');
 const notif = require('../config/notifikasi');
 
 router.get('/surat', wrap(async (req, res) => {
   const [rows] = await db.query('SELECT * FROM surat_domisili WHERE kk_id = ? ORDER BY created_at DESC', [req.session.user.kk_id]);
-  res.render('portal/surat', { title: 'Surat Keterangan Domisili', rows });
+  res.render('portal/surat', { title: 'Surat Saya', rows });
 }));
 
 router.get('/surat/ajukan', wrap(async (req, res) => {
-  const [anggota] = await db.query("SELECT id, nik, nama, email FROM warga WHERE kk_id = ? AND status = 'Aktif' ORDER BY nama", [req.session.user.kk_id]);
+  const anggota = await anggotaSurat(req.session.user.kk_id);
   const [[u]] = await db.query('SELECT email FROM users WHERE id = ?', [req.session.user.id]);
-  res.render('portal/surat-ajukan', { title: 'Ajukan Surat Keterangan Domisili', anggota, s: { email_notifikasi: u ? u.email : '' } });
+  res.render('portal/surat-ajukan', { title: 'Ajukan Surat', anggota, s: { email_notifikasi: u ? u.email : '' } });
 }));
 
 router.post('/surat/ajukan', wrap(async (req, res) => {
-  const error = surat.validasiPengajuan(req.body);
   // kk_id dicek agar warga hanya bisa mengajukan untuk anggota keluarganya sendiri
-  const hasil = error ? { error } : await surat.simpanPengajuan(req.body, req.session.user.id, req.session.user.kk_id);
+  const hasil = await surat.simpanPengajuan(req.body, req.session.user.id, req.session.user.kk_id);
   if (hasil.error) {
-    const [anggota] = await db.query("SELECT id, nik, nama, email FROM warga WHERE kk_id = ? AND status = 'Aktif' ORDER BY nama", [req.session.user.kk_id]);
-    return res.render('portal/surat-ajukan', { title: 'Ajukan Surat Keterangan Domisili', anggota, s: req.body, error: hasil.error });
+    const anggota = await anggotaSurat(req.session.user.kk_id);
+    return res.render('portal/surat-ajukan', { title: 'Ajukan Surat', anggota, s: req.body, error: hasil.error });
   }
   // Simpan email ke akun warga agar terisi otomatis di pengajuan berikutnya
   if (req.body.email_notifikasi) {
@@ -76,7 +77,7 @@ router.post('/surat/ajukan', wrap(async (req, res) => {
     await db.query('UPDATE users SET email = ? WHERE id = ?', [e, req.session.user.id]);
     await db.query("UPDATE warga SET email = ? WHERE id = ? AND kk_id = ? AND (email IS NULL OR email = '')", [e, req.body.warga_id, req.session.user.kk_id]);
   }
-  await catat(req, { aksi: 'Tambah', objek: 'Surat', id: hasil.id, ringkasan: `Mengajukan surat domisili (${String(req.body.keperluan).trim()})` });
+  await catat(req, { aksi: 'Tambah', objek: 'Surat', id: hasil.id, ringkasan: `Mengajukan ${js.labelSurat(req.body)}` });
   notif.latar(notif.suratDiajukan, hasil.id); // email ke pengurus (di latar belakang)
   const [[sb]] = await db.query('SELECT email_notifikasi FROM surat_domisili WHERE id = ?', [hasil.id]);
   const emailKabar = sb && sb.email_notifikasi;
@@ -88,7 +89,7 @@ router.post('/surat/ajukan', wrap(async (req, res) => {
 // Membatalkan pengajuan yang belum diproses
 router.post('/surat/:id/batal', wrap(async (req, res) => {
   const [r] = await db.query("DELETE FROM surat_domisili WHERE id = ? AND kk_id = ? AND status = 'Diajukan'", [req.params.id, req.session.user.kk_id]);
-  if (r.affectedRows) await catat(req, { aksi: 'Hapus', objek: 'Surat', id: req.params.id, ringkasan: 'Warga membatalkan pengajuan surat domisili' });
+  if (r.affectedRows) await catat(req, { aksi: 'Hapus', objek: 'Surat', id: req.params.id, ringkasan: 'Warga membatalkan pengajuan surat' });
   req.flash('success', 'Pengajuan dibatalkan.');
   res.redirect('/portal/surat');
 }));

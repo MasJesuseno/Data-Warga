@@ -23,7 +23,7 @@ module.exports = function siapkan(akhiran, port, setelahSiap = async () => {}) {
   class Klien {
     constructor() { this.kuki = ''; }
     async minta(jalur, isi, header = {}) {
-      const r = await fetch(URL_ + jalur, { method: isi ? 'POST' : 'GET', redirect: 'manual', headers: { cookie: this.kuki, ...header }, body: isi ? new URLSearchParams(isi) : undefined });
+      const r = await fetch(URL_ + jalur, { method: isi ? 'POST' : 'GET', redirect: 'manual', headers: { cookie: this.kuki, ...header }, body: isi ? (isi instanceof FormData ? isi : new URLSearchParams(isi)) : undefined });
       const k = r.headers.get('set-cookie');
       if (k) this.kuki = k.split(';')[0];
       return { status: r.status, ke: r.headers.get('location'), teks: r.headers.get('content-type')?.includes('text') ? await r.text() : await r.arrayBuffer(), header: r.headers };

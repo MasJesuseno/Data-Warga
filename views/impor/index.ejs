@@ -1,0 +1,40 @@
+<% if (locals.error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+<div class="card mb-3" style="max-width:760px"><div class="card-body">
+  <ol class="small mb-3">
+    <li>Unduh <a href="/impor/template.xlsx">template Excel</a>, isi satu baris per orang, lalu simpan.</li>
+    <li>Unggah filenya. Anda akan melihat pratinjau dulu; belum ada yang disimpan.</li>
+    <li>Periksa, lalu klik Simpan.</li>
+  </ol>
+  <form method="post" action="/impor" enctype="multipart/form-data" class="input-group">
+    <input type="file" name="berkas" class="form-control" accept=".xlsx" required>
+    <button class="btn btn-<%= p ? 'outline-success' : 'success' %>"><i class="bi bi-eye"></i> Pratinjau</button>
+  </form>
+  <div class="form-text">Format .xlsx, maks. <%= MAX_MB %> MB dan <%= MAKS_BARIS %> baris.</div>
+</div></div>
+
+<% if (p) { const j = p.jumlah; %>
+<% if (j.salah) { %><div class="alert alert-danger"><b><%= j.salah %> baris perlu diperbaiki.</b> Belum ada yang disimpan. Perbaiki di Excel, lalu unggah ulang.</div>
+<% } else if (!j.baru) { %><div class="alert alert-info">Semua warga di file ini sudah terdaftar. Tidak ada yang perlu disimpan.</div>
+<% } else { %>
+<div class="alert alert-success d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <span>Siap disimpan: <b><%= j.kk %> KK baru</b> dan <b><%= j.baru %> warga baru</b><%= j.lewati ? `, ${j.lewati} dilewati karena sudah ada` : '' %>.<% if (j.peringatan) { %> Ada <b><%= j.peringatan %></b> baris yang sebaiknya diperiksa.<% } %></span>
+  <form method="post" action="/impor/simpan"><input type="hidden" name="kode" value="<%= kode %>"><button class="btn btn-success"><i class="bi bi-save"></i> Simpan</button></form>
+</div>
+<% } %>
+<div class="card"><div class="table-responsive">
+  <table class="table table-sm mb-0 small">
+    <thead class="table-light"><tr><th>Baris</th><th>Status</th><th>No. KK</th><th>NIK</th><th>Nama</th><th>L/P</th><th>Tgl Lahir</th><th>Hubungan</th><th>Catatan</th></tr></thead>
+    <tbody>
+      <% const urut = { salah: 0, baru: 1, lewati: 2 }; [...p.hasil].sort((a, b) => urut[a.status] - urut[b.status] || !!b.peringatan - !!a.peringatan || a.no - b.no).forEach(b => { %>
+        <tr class="<%= b.status === 'salah' ? 'table-danger' : b.peringatan ? 'table-warning' : '' %>">
+          <td><%= b.no %></td>
+          <td><span class="badge bg-<%= { salah: 'danger', baru: 'success', lewati: 'secondary' }[b.status] %>"><%= { salah: 'Perbaiki', baru: 'Baru', lewati: 'Dilewati' }[b.status] %></span></td>
+          <td class="font-monospace"><%= b.data.no_kk || '-' %></td><td class="font-monospace"><%= b.data.nik || '-' %></td>
+          <td><%= b.data.nama || '-' %></td><td><%= b.data.jenis_kelamin || '-' %></td><td class="text-nowrap"><%= h.tanggal(b.data.tanggal_lahir) %></td><td><%= b.data.hubungan_keluarga || '-' %></td>
+          <td><% [...b.salah, b.peringatan, b.lewati].filter(Boolean).forEach(t => { %><div><%= t %></div><% }) %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div></div>
+<% } %>

@@ -1,10 +1,12 @@
-// Surat Keterangan Domisili — sisi pengurus RT
+// Surat domisili & pengantar — sisi pengurus RT
 const router = require('express').Router();
 const db = require('../config/db');
 const { wrap } = require('../middleware/auth');
 const surat = require('../config/surat');
 const notif = require('../config/notifikasi');
 const email = require('../config/email');
+const js = require('../config/jenisSurat');
+const { validEmail } = require('../config/helpers');
 const { catat } = require('../config/log');
 
 const ambil = async (id) => (await db.query('SELECT * FROM surat_domisili WHERE id = ?', [id]))[0][0];
@@ -18,8 +20,8 @@ function infoEmail(r) {
   return '';
 }
 
-const daftarWarga = async () => (await db.query(`SELECT w.id, w.nik, w.nama, w.email, k.no_kk FROM warga w
-  JOIN kartu_keluarga k ON k.id = w.kk_id WHERE w.status = 'Aktif' ORDER BY w.nama`))[0];
+const daftarWarga = async () => (await db.query(`SELECT w.id, w.nik, w.nama, w.email, w.status, k.no_kk FROM warga w
+  JOIN kartu_keluarga k ON k.id = w.kk_id WHERE w.status IN ('Aktif', 'Meninggal') ORDER BY w.nama`))[0];
 
 router.get('/', wrap(async (req, res) => {
   // Bawaan: tampilkan SEMUA surat (yang menunggu tetap di urutan teratas)
@@ -32,20 +34,19 @@ router.get('/', wrap(async (req, res) => {
     SELECT s.*, u.nama AS pengaju, u.role AS pengaju_role FROM surat_domisili s LEFT JOIN users u ON u.id = s.diajukan_oleh
     WHERE (? = '' OR s.status = ?) AND (? = '' OR s.nama LIKE ? OR s.nik LIKE ? OR s.nomor_surat LIKE ?)
     ORDER BY s.status = 'Diajukan' DESC, s.created_at DESC`, [status, status, q, `%${q}%`, `%${q}%`, `%${q}%`]);
-  res.render('surat/index', { title: 'Surat Keterangan Domisili', rows, status, q, hitung });
+  res.render('surat/index', { title: 'Surat Warga', rows, status, q, hitung });
 }));
 
 router.get('/buat', wrap(async (req, res) => {
-  res.render('surat/form', { title: 'Buat Surat Keterangan Domisili', s: { warga_id: req.query.warga_id }, wargaList: await daftarWarga(), action: '/surat/buat' });
+  res.render('surat/form', { title: 'Buat Surat', s: { warga_id: req.query.warga_id, jenis: req.query.jenis }, wargaList: await daftarWarga(), action: '/surat/buat' });
 }));
 
 // Pengurus membuat langsung → tersimpan sebagai pengajuan lalu bisa langsung disetujui
 router.post('/buat', wrap(async (req, res) => {
-  const error = surat.validasiPengajuan(req.body);
-  const hasil = error ? { error } : await surat.simpanPengajuan(req.body, req.session.user.id);
-  if (hasil.error) return res.render('surat/form', { title: 'Buat Surat Keterangan Domisili', s: req.body, wargaList: await daftarWarga(), action: '/surat/buat', error: hasil.error });
+  const hasil = await surat.simpanPengajuan(req.body, req.session.user.id);
+  if (hasil.error) return res.render('surat/form', { title: 'Buat Surat', s: req.body, wargaList: await daftarWarga(), action: '/surat/buat', error: hasil.error });
   const dibuat = await ambil(hasil.id);
-  await catat(req, { aksi: 'Tambah', objek: 'Surat', id: hasil.id, ringkasan: `Surat domisili ${dibuat.nama} (${dibuat.keperluan})` });
+  await catat(req, { aksi: 'Tambah', objek: 'Surat', id: hasil.id, ringkasan: `${js.labelSurat(dibuat)}: ${dibuat.nama} (${dibuat.keperluan})` });
   if (req.body.langsung_setujui) {
     const nomor = await surat.setujui(hasil.id, req.session.user.id);
     await catat(req, { aksi: 'Setujui', objek: 'Surat', id: hasil.id, ringkasan: `Surat ${nomor} untuk ${dibuat.nama}` });
@@ -61,21 +62,24 @@ router.get('/:id', wrap(async (req, res) => {
   const [[s]] = await db.query(`SELECT s.*, u.nama AS pengaju, p.nama AS pemroses FROM surat_domisili s
     LEFT JOIN users u ON u.id = s.diajukan_oleh LEFT JOIN users p ON p.id = s.diproses_oleh WHERE s.id = ?`, [req.params.id]);
   if (!s) return res.status(404).render('error', { title: 'Tidak ditemukan', message: 'Surat tidak ditemukan.' });
-  res.render('surat/detail', { title: 'Detail Surat Domisili', s });
+  res.render('surat/detail', { title: js.labelSurat(s), s });
 }));
 
 // Pengurus dapat merapikan isian sebelum menyetujui
 router.post('/:id/perbarui', wrap(async (req, res) => {
-  const { alamat_ktp, keperluan, tinggal_sejak } = req.body;
-  const emailWarga = String(req.body.email_notifikasi || '').trim();
-  if (emailWarga && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailWarga)) { req.flash('danger', 'Email warga tidak valid.'); return res.redirect(`/surat/${req.params.id}`); }
-  if (!alamat_ktp || !keperluan) { req.flash('danger', 'Alamat KTP dan keperluan wajib diisi.'); return res.redirect(`/surat/${req.params.id}`); }
+  const kembali = `/surat/${req.params.id}`;
   const lama = await ambil(req.params.id);
-  const [ub] = await db.query("UPDATE surat_domisili SET alamat_ktp=?, keperluan=?, tinggal_sejak=?, email_notifikasi=? WHERE id=? AND status='Diajukan'",
-    [alamat_ktp.trim(), keperluan.trim(), tinggal_sejak || null, emailWarga || null, req.params.id]);
-  if (ub.affectedRows) await catat(req, { aksi: 'Ubah', objek: 'Surat', id: req.params.id, ringkasan: `Isian surat domisili ${lama.nama}`, lama, baru: { alamat_ktp: alamat_ktp.trim(), keperluan: keperluan.trim(), tinggal_sejak, email_notifikasi: emailWarga } });
+  if (!lama) return res.redirect('/surat');
+  const emailWarga = String(req.body.email_notifikasi || '').trim();
+  const isian = js.bacaIsian(lama.jenis, req.body);
+  const error = isian.error || (emailWarga && !validEmail(emailWarga) && 'Email warga tidak valid.');
+  if (error) { req.flash('danger', error); return res.redirect(kembali); }
+  const baru = { ...isian.data, alamat_ktp: isian.data.alamat_ktp || lama.alamat_domisili, email_notifikasi: emailWarga || null };
+  const [ub] = await db.query("UPDATE surat_domisili SET ? WHERE id = ? AND status = 'Diajukan'", [baru, lama.id]);
+  if (!ub.affectedRows) { req.flash('warning', 'Surat sudah diproses sehingga isinya tidak bisa diubah.'); return res.redirect(kembali); }
+  await catat(req, { aksi: 'Ubah', objek: 'Surat', id: lama.id, ringkasan: `Isian ${js.labelSurat(lama)}: ${lama.nama}`, lama, baru });
   req.flash('success', 'Isian surat diperbarui.');
-  res.redirect(`/surat/${req.params.id}`);
+  res.redirect(kembali);
 }));
 
 router.post('/:id/setujui', wrap(async (req, res) => {
@@ -103,7 +107,7 @@ router.post('/:id/hapus', wrap(async (req, res) => {
   const lama = await ambil(req.params.id);
   const [r] = await db.query('DELETE FROM surat_domisili WHERE id = ? AND nomor_urut IS NULL', [req.params.id]);
   if (!r.affectedRows) { req.flash('danger', 'Surat yang sudah bernomor tidak bisa dihapus. Gunakan Batalkan surat.'); return res.redirect(`/surat/${req.params.id}`); }
-  await catat(req, { aksi: 'Hapus', objek: 'Surat', id: req.params.id, ringkasan: `Pengajuan surat domisili ${lama.nama}`, lama });
+  await catat(req, { aksi: 'Hapus', objek: 'Surat', id: req.params.id, ringkasan: `Pengajuan ${js.labelSurat(lama)}: ${lama.nama}`, lama });
   req.flash('success', 'Data surat dihapus.');
   res.redirect('/surat');
 }));

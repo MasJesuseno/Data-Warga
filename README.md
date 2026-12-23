@@ -85,26 +85,38 @@ Dashboard dan laporan ringkas bisa dibuka semua pengurus. Peran diatur Ketua di 
 | Iuran Warga | Tabel 12 bulan per KK, catat bayar (bisa beberapa bulan sekaligus), batalkan pembayaran. Pembayaran otomatis masuk Buku Kas |
 | Buku Kas | Pemasukan/pengeluaran, saldo berjalan, filter bulan/tahun, export Excel & PDF |
 | Laporan & Export | Statistik usia, agama, pendidikan, pekerjaan, mutasi tahun ini; export Excel (warga, KK, iuran, kas, mutasi) & PDF (rekap warga, laporan kas) |
-| Surat Domisili | Periksa pengajuan Surat Keterangan Domisili dari warga, rapikan isian, setujui (nomor surat otomatis) atau tolak dengan alasan; surat yang sudah bernomor hanya bisa **dibatalkan**, tidak dihapus; bisa juga membuat surat langsung. Cetak PDF berkop surat |
+| Impor Excel | Menambah banyak KK & warga sekaligus dari file Excel, dengan pratinjau dan pengecekan sebelum disimpan (tombol di menu Kartu Keluarga) |
+| Surat Warga | Surat domisili dan surat pengantar (KTP, KK, SKCK, nikah, kematian, usaha, lainnya). Periksa pengajuan warga, rapikan isian, setujui (nomor otomatis) atau tolak dengan alasan; bisa juga dibuat langsung. Surat bernomor hanya bisa **dibatalkan**, tidak dihapus. Cetak PDF berkop surat |
 | Akun Pengguna | Tambah akun pengurus/warga, ubah peran, reset password, hapus akun |
 | Log Aktivitas | Siapa menambah, mengubah, menghapus, atau mengunduh apa dan kapan, dengan nilai sebelum & sesudah. Hanya bisa dibaca |
-| Pengaturan → Email SMTP | Server SMTP (mis. Sumopod), tes kirim email, notifikasi Surat Domisili, riwayat pengiriman |
+| Pengaturan → Email SMTP | Server SMTP (mis. Sumopod), tes kirim email, notifikasi surat, riwayat pengiriman |
 | Pengaturan | RT, RW, Kampung, Desa/Kelurahan, Kecamatan, Kabupaten/Kota, Provinsi, Negara, Kode Pos; nama Ketua RT, alamat sekretariat, kode & masa berlaku surat, iuran bulanan; **upload logo** dan **tanda tangan Ketua RT** |
 
 ### Untuk warga
 - Melihat data KK dan anggota keluarganya, termasuk melihat/mengunduh foto KK keluarganya sendiri
 - Memperbarui No. HP, pekerjaan, pendidikan, status perkawinan (NIK, nama, tanggal lahir hanya bisa diubah pengurus)
 - Melihat status iuran per bulan dan saldo kas RT
-- Mengajukan **Surat Keterangan Domisili** untuk dirinya/anggota keluarga (bagi yang alamat KTP-nya di wilayah lain), memantau statusnya, dan mengunduh PDF setelah disetujui
+- Mengajukan **surat domisili atau surat pengantar** untuk dirinya/anggota keluarga, memantau statusnya, dan mengunduh PDF setelah disetujui
 
-## 4. Surat Keterangan Domisili
+## 4. Surat Warga
 
 Alur: **warga mengajukan → pengurus memeriksa → disetujui / ditolak → warga mengunduh PDF**.
 
 - Data diri (NIK, nama, TTL, pekerjaan, dll.) diambil dari data warga; alamat domisili dari Kartu Keluarga di RT. Warga hanya mengisi alamat sesuai KTP, sejak kapan tinggal, dan keperluan.
-- Nomor surat dibuat otomatis saat disetujui, urut per tahun, contoh: `001/SKD/RT001/RW005/X/2026`.
+- Nomor surat dibuat otomatis saat disetujui, urut per tahun, contoh: `001/SKD/RT001/RW005/X/2026` (domisili) dan `002/SP/RT001/RW005/X/2026` (pengantar). Satu nomor urut dipakai bersama semua jenis surat.
+- Surat pengantar punya kolom "Mengetahui Ketua RW"; namanya diisi di Pengaturan.
+- Warga berstatus Meninggal hanya bisa dibuatkan Pengantar Kematian.
+- Jenis surat baru cukup ditambahkan di `config/jenisSurat.js`.
 - Isi surat disimpan saat pengajuan, jadi surat yang sudah terbit tidak berubah walau data warga diedit kemudian.
 - Kop surat, nama Ketua RT, logo, tanda tangan, kode nomor surat, dan masa berlaku diatur di menu **Pengaturan**.
+
+### Impor warga dari Excel
+
+1. Menu **Kartu Keluarga → Impor Excel**, unduh template, isi satu baris per orang.
+2. Unggah untuk melihat pratinjau. Bila ada kesalahan, tidak ada yang disimpan sampai semuanya diperbaiki.
+3. Klik **Simpan**. NIK yang sudah terdaftar di KK yang sama dilewati, tidak ditimpa.
+
+NIK dan No. KK harus berformat Teks, karena Excel membulatkan angka lebih dari 15 digit. File hasil export Data Warga juga bisa diimpor.
 
 ## 5. Foto Kartu Keluarga
 
@@ -126,7 +138,7 @@ Menu **Pengaturan** (khusus pengurus) menggantikan pengaturan identitas RT yang 
 
 - **Wilayah:** RT, RW, Kampung/Dusun, Desa/Kelurahan, Kecamatan, Kabupaten/Kota, Provinsi, Negara, Kode Pos → tampil di kop surat, laporan, judul aplikasi, dan jadi isian awal saat menambah KK baru.
 - **Logo** (PNG/JPG, maks. 2 MB) → kop surat & laporan PDF, halaman masuk, menu samping.
-- **Tanda tangan Ketua RT** (sebaiknya PNG berlatar transparan) → di Surat Keterangan Domisili (bisa dimatikan) dan laporan kas PDF. Gambar tanda tangan tidak bisa dibuka warga atau orang lain lewat URL.
+- **Tanda tangan Ketua RT** (sebaiknya PNG berlatar transparan) → di semua surat (bisa dimatikan) dan laporan kas PDF. Gambar tanda tangan tidak bisa dibuka warga atau orang lain lewat URL.
 - Mengubah RT/RW di Pengaturan **tidak** mengubah alamat KK yang sudah tersimpan; edit KK-nya bila perlu.
 
 ### Update dari versi sebelumnya (v4 → v5)
@@ -148,7 +160,7 @@ Menu **Pengaturan → tab Email SMTP**.
 
 Password SMTP disimpan **terenkripsi** (kuncinya dari `SESSION_SECRET` di `.env` — jika `SESSION_SECRET` diganti, isi ulang password SMTP).
 
-**Notifikasi Surat Domisili:**
+**Notifikasi surat:**
 
 | Kejadian | Penerima | Isi |
 |---|---|---|
@@ -182,6 +194,10 @@ Password SMTP disimpan **terenkripsi** (kuncinya dari `SESSION_SECRET` di `.env`
 2. Salin file baru, jalankan `npm install`, `npm run db:init`, lalu `npm start`.
 3. Akun admin lama menjadi Ketua / Admin. Buat akun Sekretaris dan Bendahara di menu Akun Pengguna.
 
+### Update dari versi sebelumnya (v6.3 → v6.4)
+
+Salin file baru, `npm install`, `npm run db:init`, lalu `npm start`. Isi nama Ketua RW di menu Pengaturan.
+
 ## 8. Struktur folder
 
 ```
@@ -196,12 +212,14 @@ config/log.js        ← pencatat log aktivitas
 scripts/             ← backup & jadwal backup
 tests/               ← tes otomatis (npm test)
 routes/              ← logika tiap menu (kk, warga, mutasi, iuran, kas, laporan, users, surat, portal)
-config/surat.js      ← penomoran & cetak PDF surat domisili
+config/surat.js      ← penomoran & cetak PDF surat
+config/jenisSurat.js ← jenis surat & isian khususnya
+config/imporWarga.js ← baca & periksa Excel
 config/fotoKK.js     ← upload & penyimpanan foto KK
 config/pengaturan.js ← pengaturan, logo & tanda tangan
 config/kop.js        ← kop surat PDF
 config/email.js      ← kirim email SMTP (nodemailer)
-config/notifikasi.js ← email notifikasi surat domisili
+config/notifikasi.js ← email notifikasi surat
 uploads/kk/          ← file foto KK (dibuat otomatis)
 uploads/pengaturan/  ← logo & tanda tangan
 views/               ← tampilan EJS

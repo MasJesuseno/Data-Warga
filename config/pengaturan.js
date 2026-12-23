@@ -23,7 +23,9 @@ const DAFTAR = {
   kode_pos: '',
   ketua_rt: process.env.KETUA_RT || '',
   alamat_sekretariat: process.env.ALAMAT_SEKRETARIAT || '',
+  ketua_rw: '',
   kode_surat: process.env.KODE_SURAT || '',
+  kode_surat_pengantar: '',
   skd_masa_berlaku_bulan: process.env.SKD_MASA_BERLAKU_BULAN || '3',
   iuran_bulanan: process.env.IURAN_BULANAN || '20000',
   ttd_di_surat: '1',
@@ -62,6 +64,7 @@ function semua() {
   const p = { ...DAFTAR, ...(cache || {}) };
   p.nama_rt = `RT ${p.rt} / RW ${p.rw}`;
   p.kode_surat_efektif = p.kode_surat || `SKD/RT${p.rt}/RW${p.rw}`;
+  p.kode_pengantar_efektif = p.kode_surat_pengantar || `SP/RT${p.rt}/RW${p.rw}`;
   // "Desa X, Kecamatan Y" untuk teks singkat
   p.wilayah_singkat = [p.kampung && `Kp. ${p.kampung}`, p.desa].filter(Boolean).join(', ');
   p.wilayah_lengkap = [p.kampung && `Kp. ${p.kampung}`, p.desa && `Desa/Kel. ${p.desa}`, p.kecamatan && `Kec. ${p.kecamatan}`,

@@ -5,7 +5,7 @@
     <div class="col-12"><label class="form-label">Surat untuk *</label>
       <select name="warga_id" class="form-select" required id="pilihWarga">
         <option value="">- pilih anggota keluarga -</option>
-        <% anggota.forEach(w => { %><option value="<%= w.id %>" data-email="<%= w.email || '' %>" <%= String(s.warga_id) === String(w.id) ? 'selected' : '' %>><%= w.nama %> — NIK <%= w.nik %></option><% }) %>
+        <% anggota.forEach(w => { %><option value="<%= w.id %>" data-email="<%= w.email || '' %>" <%= String(s.warga_id) === String(w.id) ? 'selected' : '' %>><%= w.nama %> — NIK <%= w.nik %><%= w.status === 'Meninggal' ? ' (meninggal)' : '' %></option><% }) %>
       </select></div>
     <%- include('../partials/surat-fields', { s }) %>
     <div class="col-md-7"><label class="form-label">Email untuk kabar persetujuan</label>
@@ -17,9 +17,4 @@
 </div></div>
 
 <%- contentFor('scripts') %>
-<script>
-  // Isi email otomatis dari data warga yang dipilih (bila kolom email masih kosong / belum diubah manual)
-  const pilih = document.getElementById('pilihWarga'), em = document.getElementById('emailNotif');
-  let manual = false; em.addEventListener('input', () => { manual = true; });
-  pilih.addEventListener('change', () => { const e = pilih.selectedOptions[0]?.dataset.email; if (e && (!manual || !em.value)) { em.value = e; manual = false; } });
-</script>
+<script src="/surat-form.js"></script>

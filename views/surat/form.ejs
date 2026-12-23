@@ -1,11 +1,11 @@
 <div class="card" style="max-width:760px"><div class="card-body">
-<p class="text-muted small">Surat ini menerangkan bahwa warga benar tinggal di lingkungan RT walaupun alamat KTP-nya di wilayah lain. Data diri diambil otomatis dari data warga, dan alamat domisili dari Kartu Keluarga di RT ini.</p>
+<p class="text-muted small">Data diri diambil otomatis dari data warga, dan alamat dari Kartu Keluarga di RT ini.</p>
 <form method="post" action="<%= action %>">
   <div class="row g-3">
     <div class="col-12"><label class="form-label">Warga *</label>
       <select name="warga_id" class="form-select" required id="pilihWarga">
         <option value="">- pilih warga -</option>
-        <% wargaList.forEach(w => { %><option value="<%= w.id %>" data-email="<%= w.email || '' %>" <%= String(s.warga_id) === String(w.id) ? 'selected' : '' %>><%= w.nama %> — NIK <%= w.nik %></option><% }) %>
+        <% wargaList.forEach(w => { %><option value="<%= w.id %>" data-email="<%= w.email || '' %>" <%= String(s.warga_id) === String(w.id) ? 'selected' : '' %>><%= w.nama %> — NIK <%= w.nik %><%= w.status === 'Meninggal' ? ' (meninggal)' : '' %></option><% }) %>
       </select></div>
     <%- include('../partials/surat-fields', { s }) %>
     <div class="col-md-7"><label class="form-label">Email warga</label>
@@ -21,9 +21,4 @@
 </div></div>
 
 <%- contentFor('scripts') %>
-<script>
-  // Isi email otomatis dari data warga yang dipilih (bila kolom email masih kosong / belum diubah manual)
-  const pilih = document.getElementById('pilihWarga'), em = document.getElementById('emailNotif');
-  let manual = false; em.addEventListener('input', () => { manual = true; });
-  pilih.addEventListener('change', () => { const e = pilih.selectedOptions[0]?.dataset.email; if (e && (!manual || !em.value)) { em.value = e; manual = false; } });
-</script>
+<script src="/surat-form.js"></script>
