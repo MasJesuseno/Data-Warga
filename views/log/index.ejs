@@ -1,0 +1,33 @@
+<% const url = (hal) => '/log?' + new URLSearchParams({ ...f, halaman: hal }); %>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-4"><input name="q" value="<%= f.q %>" class="form-control" placeholder="Cari pelaku / kegiatan"></div>
+  <div class="col-6 col-md-2"><select name="objek" class="form-select"><option value="">Semua bagian</option>
+    <% OBJEK.forEach(o => { %><option <%= f.objek===o?'selected':'' %>><%= o %></option><% }) %></select></div>
+  <div class="col-6 col-md-2"><input type="date" name="dari" value="<%= f.dari %>" class="form-control" title="Dari tanggal"></div>
+  <div class="col-6 col-md-2"><input type="date" name="sampai" value="<%= f.sampai %>" class="form-control" title="Sampai tanggal"></div>
+  <div class="col-6 col-md-2"><button class="btn btn-outline-success"><i class="bi bi-funnel"></i> Filter</button></div>
+</form>
+<div class="card"><div class="table-responsive">
+  <table class="table table-sm mb-0 small">
+    <thead class="table-light"><tr><th>Waktu</th><th>Pelaku</th><th>Aksi</th><th>Bagian</th><th>Kegiatan</th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr><td colspan="5" class="text-center text-muted py-4">Belum ada aktivitas.</td></tr><% } %>
+      <% rows.forEach(r => { %>
+        <tr>
+          <td class="text-nowrap"><%= h.tanggal(r.waktu) %> <span class="text-muted"><%= String(r.waktu).slice(11, 16) %></span></td>
+          <td><%= r.pelaku %><div class="text-muted"><%= PERAN[r.peran] || '' %></div></td>
+          <td><span class="badge bg-<%= { Hapus: 'danger', Batalkan: 'danger', Tolak: 'danger', Tambah: 'success', Setujui: 'success' }[r.aksi] || 'secondary' %>"><%= r.aksi %></span></td>
+          <td><%= r.objek %></td>
+          <td><%= r.ringkasan %>
+            <% if (r.rincian.length) { %><details><summary class="text-muted">Rincian</summary>
+              <% r.rincian.forEach(x => { %><div><b><%= x.kolom.replace(/_/g, ' ') %>:</b> <%= x.lama ?? '(kosong)' %> → <%= x.baru ?? '(kosong)' %></div><% }) %></details><% } %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div></div>
+<div class="d-flex justify-content-between align-items-center mt-3 small">
+  <span class="text-muted"><%= n %> catatan · halaman <%= halaman %> dari <%= jmlHalaman %></span>
+  <div class="btn-group"><% if (halaman > 1) { %><a class="btn btn-sm btn-outline-secondary" href="<%= url(halaman - 1) %>">Lebih baru</a><% } %>
+    <% if (halaman < jmlHalaman) { %><a class="btn btn-sm btn-outline-secondary" href="<%= url(halaman + 1) %>">Lebih lama</a><% } %></div>
+</div>

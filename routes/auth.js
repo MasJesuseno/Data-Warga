@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const { requireLogin, wrap } = require('../middleware/auth');
 const { catatPercobaan, loginBerhasil } = require('../middleware/keamanan');
+const { catat } = require('../config/log');
 const { MIN_PASSWORD } = require('../config/helpers');
 
 // Dibandingkan saat username tidak ada, agar lama respons tidak membocorkan username mana yang terdaftar
@@ -34,7 +35,7 @@ router.post('/login', wrap(async (req, res, next) => {
   req.session.regenerate((err) => {
     if (err) return next(err);
     req.session.user = { id: u.id, username: u.username, nama: u.nama, role: u.role, kk_id: u.kk_id, versi_sesi: u.versi_sesi };
-    res.redirect('/');
+    catat(req, { aksi: 'Masuk', objek: 'Akun', id: u.id, ringkasan: `${u.username} masuk` }).then(() => res.redirect('/'));
   });
 }));
 
@@ -70,6 +71,7 @@ router.post('/ganti-password', requireLogin, wrap(async (req, res) => {
     await db.query('UPDATE users SET password_hash = ?, wajib_ganti_password = 0, versi_sesi = versi_sesi + 1 WHERE id = ?', [await bcrypt.hash(baru, 10), req.session.user.id]);
     const [[v]] = await db.query('SELECT versi_sesi FROM users WHERE id = ?', [req.session.user.id]);
     req.session.user.versi_sesi = v.versi_sesi;
+    await catat(req, { aksi: 'Ubah', objek: 'Akun', id: req.session.user.id, ringkasan: 'Mengganti password sendiri' });
     req.flash('success', 'Password berhasil diganti.');
   }
   res.redirect('/ganti-password');

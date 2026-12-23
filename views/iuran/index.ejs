@@ -18,7 +18,7 @@
       <% kkList.forEach((k, i) => { const m = map[k.id] || {}; %>
         <tr>
           <td><%= i + 1 %></td>
-          <td><a href="/kk/<%= k.id %>"><%= k.kepala_keluarga %></a><% if (k.status === 'Arsip') { %> <span class="badge bg-secondary">Arsip</span><% } %></td>
+          <td><% if (boleh('kependudukan')) { %><a href="/kk/<%= k.id %>"><%= k.kepala_keluarga %></a><% } else { %><%= k.kepala_keluarga %><% } %><% if (k.status === 'Arsip') { %> <span class="badge bg-secondary">Arsip</span><% } %></td>
           <% for (let b = 1; b <= 12; b++) { const p = m[b]; %>
             <td class="iuran-cell">
               <% if (p) { %>

@@ -2,7 +2,8 @@ const router = require('express').Router();
 const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
 const db = require('../config/db');
-const { wrap } = require('../middleware/auth');
+const { wrap, requireAkses } = require('../middleware/auth');
+const { catat } = require('../config/log');
 const { getStatistik } = require('./dashboard');
 const { getKas } = require('./kas');
 const h = require('../config/helpers');
@@ -21,6 +22,12 @@ router.get('/', wrap(async (req, res) => {
     FROM mutasi WHERE YEAR(tanggal) = YEAR(CURDATE())`);
   res.render('laporan/index', { title: 'Laporan & Export', stat, mut, tahun: new Date().getFullYear() });
 }));
+
+// Export mengikuti bidang masing-masing peran dan dicatat, karena berisi data pribadi / keuangan
+const unduhan = (judul) => wrap(async (req, res, next) => { await catat(req, { aksi: 'Unduh', objek: 'Laporan', ringkasan: judul }); next(); });
+router.use(['/export/warga.xlsx', '/export/mutasi.xlsx', '/export/rekap.pdf'], requireAkses('kependudukan'));
+router.use(['/export/iuran.xlsx', '/export/kas.xlsx', '/export/kas.pdf'], requireAkses('keuangan'));
+router.get('/export/:berkas', (req, res, next) => unduhan(`Export ${req.params.berkas}`)(req, res, next));
 
 // ---------- Helper Excel ----------
 function sheetDenganJudul(wb, nama, judul, kolom) {

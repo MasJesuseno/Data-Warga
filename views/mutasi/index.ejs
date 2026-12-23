@@ -26,7 +26,7 @@
           <td><%= m.asal_tujuan || '-' %></td>
           <td class="small"><%= m.keterangan || '-' %></td>
           <td class="small text-muted"><%= m.petugas || '-' %></td>
-          <td><form method="post" action="/mutasi/<%= m.id %>/hapus" data-confirm="Hapus catatan mutasi ini?"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></td>
+          <td><form method="post" action="/mutasi/<%= m.id %>/hapus" data-confirm="Hapus catatan mutasi ini? <%= ['Meninggal','Pindah Keluar'].includes(m.jenis) ? 'Status warga dikembalikan menjadi Aktif bila ini mutasi terakhirnya.' : 'Data warganya tetap ada.' %>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></td>
         </tr>
       <% }) %>
     </tbody>

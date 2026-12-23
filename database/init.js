@@ -32,6 +32,8 @@ const bcrypt = require('bcryptjs');
     ['kartu_keluarga', 'diarsipkan_pada', 'TIMESTAMP NULL AFTER status'],
     ['users', 'wajib_ganti_password', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER kk_id'],
     ['users', 'versi_sesi', 'INT NOT NULL DEFAULT 0 AFTER wajib_ganti_password'],
+    ['mutasi', 'kepala_baru_id', 'INT NULL AFTER keterangan'],
+    ['mutasi', 'hubungan_lama', 'VARCHAR(30) NULL AFTER kepala_baru_id'],
   ];
   for (const [tabel, kolom, def] of kolomBaru) {
     const [[ada]] = await conn.query(
@@ -47,6 +49,13 @@ const bcrypt = require('bcryptjs');
   if (!st.t.includes('Dibatalkan')) {
     await conn.query("ALTER TABLE surat_domisili MODIFY status ENUM('Diajukan','Disetujui','Ditolak','Dibatalkan') NOT NULL DEFAULT 'Diajukan'");
     console.log('✔ Status surat "Dibatalkan" ditambahkan.');
+  }
+
+  // Peran Sekretaris & Bendahara
+  const [[pr]] = await conn.query("SELECT COLUMN_TYPE t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'users' AND COLUMN_NAME = 'role'", [dbName]);
+  if (!pr.t.includes('sekretaris')) {
+    await conn.query("ALTER TABLE users MODIFY role ENUM('admin','sekretaris','bendahara','warga') NOT NULL DEFAULT 'warga'");
+    console.log('✔ Peran Sekretaris & Bendahara ditambahkan.');
   }
 
   // KK yang punya iuran tidak boleh terhapus (dulu: iuran & catatan kasnya ikut hilang)

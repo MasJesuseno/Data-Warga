@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS users (
   username VARCHAR(50) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   nama VARCHAR(100) NOT NULL,
-  role ENUM('admin','warga') NOT NULL DEFAULT 'warga',
+  role ENUM('admin','sekretaris','bendahara','warga') NOT NULL DEFAULT 'warga', -- admin = Ketua RT
   email VARCHAR(150) NULL,             -- untuk notifikasi email
   kk_id INT NULL,
   wajib_ganti_password TINYINT(1) NOT NULL DEFAULT 0,
@@ -68,6 +68,8 @@ CREATE TABLE IF NOT EXISTS mutasi (
   tanggal DATE NOT NULL,
   asal_tujuan VARCHAR(255),
   keterangan TEXT,
+  kepala_baru_id INT NULL,             -- pengganti kepala keluarga pada mutasi ini (untuk pemulihan bila catatan dihapus)
+  hubungan_lama VARCHAR(30) NULL,      -- hubungan pengganti sebelum menjadi kepala
   dicatat_oleh INT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_mutasi_warga FOREIGN KEY (warga_id) REFERENCES warga(id) ON DELETE SET NULL,
@@ -147,6 +149,22 @@ CREATE TABLE IF NOT EXISTS pengaturan (
   kunci VARCHAR(50) PRIMARY KEY,
   nilai TEXT,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Log aktivitas pengguna. Nama & peran disalin agar tetap terbaca walau akunnya dihapus.
+CREATE TABLE IF NOT EXISTS log_aktivitas (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  waktu TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  user_id INT NULL,
+  pelaku VARCHAR(100) NOT NULL,
+  peran VARCHAR(20) NULL,
+  aksi VARCHAR(30) NOT NULL,
+  objek VARCHAR(30) NOT NULL,
+  objek_id INT NULL,
+  ringkasan VARCHAR(255) NOT NULL,
+  rincian TEXT NULL,                   -- JSON: kolom, nilai lama, nilai baru
+  KEY idx_waktu (waktu),
+  KEY idx_objek (objek, objek_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Riwayat pengiriman email (untuk memeriksa notifikasi yang terkirim / gagal)

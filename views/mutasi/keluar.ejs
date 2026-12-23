@@ -9,10 +9,13 @@
       </select></div>
     <div class="col-md-6"><label class="form-label">Tanggal *</label><input type="date" name="tanggal" value="<%= m.tanggal %>" class="form-control" required></div>
     <div class="col-12"><label class="form-label">Warga *</label>
-      <select name="warga_id" class="form-select" required>
+      <select name="warga_id" id="warga" class="form-select" required>
         <option value="">- pilih warga -</option>
-        <% wargaList.forEach(w => { %><option value="<%= w.id %>" <%= String(m.warga_id)===String(w.id)?'selected':'' %>><%= w.nama %> — NIK <%= w.nik %></option><% }) %>
+        <% wargaList.forEach(w => { %><option value="<%= w.id %>" data-kk="<%= w.kk_id %>" data-hub="<%= w.hubungan_keluarga %>" data-nama="<%= w.nama %>" <%= String(m.warga_id)===String(w.id)?'selected':'' %>><%= w.nama %> — NIK <%= w.nik %></option><% }) %>
       </select></div>
+    <div class="col-12" id="wrapKepala" style="display:none"><label class="form-label">Kepala keluarga baru *</label>
+      <select name="kepala_baru" id="kepalaBaru" class="form-select"></select>
+      <div class="form-text">Warga ini adalah kepala keluarga, jadi perlu pengganti dari anggota yang tersisa.</div></div>
     <div class="col-12"><label class="form-label">Alamat tujuan / Tempat meninggal</label><input name="asal_tujuan" class="form-control"></div>
     <div class="col-12"><label class="form-label">Keterangan</label><textarea name="keterangan" class="form-control" rows="2"></textarea></div>
   </div>
@@ -22,3 +25,18 @@
   </div>
 </form>
 </div></div>
+<%- contentFor('scripts') %>
+<script>
+  // Tampilkan pilihan pengganti bila warga yang dipilih adalah kepala keluarga dan masih ada anggota lain
+  const warga = document.getElementById('warga'), wrap = document.getElementById('wrapKepala'), kepala = document.getElementById('kepalaBaru');
+  const KEPALA = 'Kepala Keluarga';
+  function perbarui() {
+    const p = warga.selectedOptions[0];
+    const sisa = p && p.value ? [...warga.options].filter(o => o.value && o !== p && o.dataset.kk === p.dataset.kk) : [];
+    const perlu = !!p && p.dataset.hub === KEPALA && sisa.length > 0 && !sisa.some(o => o.dataset.hub === KEPALA);
+    kepala.replaceChildren(new Option('- pilih pengganti -', ''), ...sisa.map(o => new Option(o.dataset.nama + ' (' + o.dataset.hub + ')', o.value)));
+    wrap.style.display = perlu ? '' : 'none';
+    kepala.required = perlu;
+  }
+  warga.addEventListener('change', perbarui); perbarui();
+</script>

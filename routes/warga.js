@@ -3,6 +3,7 @@ const db = require('../config/db');
 const { wrap } = require('../middleware/auth');
 const { pickWarga, validNik, validEmail } = require('../config/helpers');
 
+const { catat } = require('../config/log');
 const { daftarKK, kkAktif } = require('../config/kk');
 
 function validasi(d) {
@@ -38,7 +39,8 @@ router.post('/tambah', wrap(async (req, res) => {
   const data = { ...pickWarga(req.body), kk_id: req.body.kk_id || null };
   const err = validasi(data) || (!(await kkAktif(data.kk_id)) && 'Kartu Keluarga tidak ditemukan atau sudah diarsipkan.');
   if (err) return res.render('warga/form', { title: 'Tambah Anggota Keluarga', w: data, kkList: await daftarKK(), action: '/warga/tambah', error: err });
-  await db.query('INSERT INTO warga SET ?', [data]);
+  const [r] = await db.query('INSERT INTO warga SET ?', [data]);
+  await catat(req, { aksi: 'Tambah', objek: 'Warga', id: r.insertId, ringkasan: `${data.nama} (NIK ${data.nik})`, baru: data });
   req.flash('success', `${data.nama} ditambahkan.`);
   res.redirect(`/kk/${data.kk_id}`);
 }));
@@ -53,19 +55,25 @@ router.post('/:id/edit', wrap(async (req, res) => {
   const data = { ...pickWarga(req.body), kk_id: req.body.kk_id || null };
   if (['Aktif', 'Pindah', 'Meninggal'].includes(req.body.status)) data.status = req.body.status;
   // Warga aktif tidak boleh berada di KK yang diarsipkan (datanya jadi tidak terlihat)
-  const [[lama]] = await db.query('SELECT kk_id, status FROM warga WHERE id = ?', [req.params.id]);
+  const [[lama]] = await db.query('SELECT * FROM warga WHERE id = ?', [req.params.id]);
   if (!lama) return res.redirect('/warga');
   const akanAktif = (data.status || lama.status) === 'Aktif' || String(data.kk_id) !== String(lama.kk_id);
   const err = validasi(data) || (akanAktif && !(await kkAktif(data.kk_id)) && 'Kartu Keluarga ini sudah diarsipkan. Aktifkan dulu KK-nya, atau pilih KK lain.');
   if (err) return res.render('warga/form', { title: 'Edit Data Warga', w: { ...data, id: req.params.id }, kkList: await daftarKK(lama.kk_id), action: `/warga/${req.params.id}/edit`, error: err });
   await db.query('UPDATE warga SET ? WHERE id = ?', [data, req.params.id]);
+  // Nama kepala keluarga di KK ikut berubah bila namanya diperbaiki di sini
+  if (data.hubungan_keluarga === 'Kepala Keluarga' && data.nama !== lama.nama) {
+    await db.query('UPDATE kartu_keluarga SET kepala_keluarga = ? WHERE id = ? AND kepala_keluarga = ?', [data.nama, data.kk_id, lama.nama]);
+  }
+  await catat(req, { aksi: 'Ubah', objek: 'Warga', id: lama.id, ringkasan: `${lama.nama} (NIK ${lama.nik})`, lama, baru: data });
   req.flash('success', 'Data warga diperbarui.');
   res.redirect(`/kk/${data.kk_id}`);
 }));
 
 router.post('/:id/hapus', wrap(async (req, res) => {
-  const [[w]] = await db.query('SELECT kk_id FROM warga WHERE id = ?', [req.params.id]);
+  const [[w]] = await db.query('SELECT * FROM warga WHERE id = ?', [req.params.id]);
   await db.query('DELETE FROM warga WHERE id = ?', [req.params.id]);
+  if (w) await catat(req, { aksi: 'Hapus', objek: 'Warga', id: w.id, ringkasan: `${w.nama} (NIK ${w.nik})`, lama: w });
   req.flash('success', 'Data warga dihapus. (Untuk warga pindah/meninggal, sebaiknya gunakan menu Mutasi.)');
   res.redirect(w ? `/kk/${w.kk_id}` : '/warga');
 }));

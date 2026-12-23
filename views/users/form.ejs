@@ -4,7 +4,9 @@
     <div class="col-md-6"><label class="form-label">Peran *</label>
       <select name="role" class="form-select" id="role">
         <option value="warga" <%= u.role==='warga'?'selected':'' %>>Warga</option>
-        <option value="admin" <%= u.role==='admin'?'selected':'' %>>Admin / Pengurus</option>
+        <option value="sekretaris" <%= u.role==='sekretaris'?'selected':'' %>>Sekretaris (KK, warga, mutasi, surat)</option>
+        <option value="bendahara" <%= u.role==='bendahara'?'selected':'' %>>Bendahara (iuran & kas)</option>
+        <option value="admin" <%= u.role==='admin'?'selected':'' %>>Ketua / Admin (akses penuh)</option>
       </select></div>
     <div class="col-md-6" id="kkWrap"><label class="form-label">Kartu Keluarga (untuk warga)</label>
       <select name="kk_id" class="form-select">
@@ -15,7 +17,7 @@
     <div class="col-md-6"><label class="form-label">Username *</label><input name="username" value="<%= u.username || '' %>" class="form-control" required>
       <div class="form-text">Untuk warga bisa memakai No. KK.</div></div>
     <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" value="<%= u.email || '' %>" class="form-control">
-      <div class="form-text">Untuk notifikasi (admin: pengajuan surat baru; warga: surat disetujui/ditolak).</div></div>
+      <div class="form-text">Untuk notifikasi (Ketua & Sekretaris: pengajuan surat baru; warga: surat disetujui/ditolak).</div></div>
     <div class="col-md-6"><label class="form-label">Password awal * (min. 8)</label><input name="password" type="text" class="form-control" minlength="8" required>
       <div class="form-text">Sampaikan ke warga & minta diganti setelah login.</div></div>
   </div>

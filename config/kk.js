@@ -18,4 +18,10 @@ const kkUntukIuran = async (tahun) => (await db.query(
    WHERE k.status = 'Aktif' OR EXISTS (SELECT 1 FROM iuran i WHERE i.kk_id = k.id AND i.tahun = ?)
    ORDER BY kepala_keluarga`, [tahun]))[0];
 
-module.exports = { daftarKK, kkAktif, kkUntukIuran };
+// Menjadikan seorang anggota sebagai kepala keluarga, sekaligus menyamakan nama di KK
+async function jadikanKepala(conn, kkId, warga) {
+  await conn.query("UPDATE warga SET hubungan_keluarga = 'Kepala Keluarga' WHERE id = ?", [warga.id]);
+  await conn.query('UPDATE kartu_keluarga SET kepala_keluarga = ? WHERE id = ?', [warga.nama, kkId]);
+}
+
+module.exports = { jadikanKepala, daftarKK, kkAktif, kkUntukIuran };

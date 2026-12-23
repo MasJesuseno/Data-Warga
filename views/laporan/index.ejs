@@ -2,12 +2,15 @@
   <div class="col-lg-4"><div class="card h-100"><div class="card-body">
     <h2 class="h6">Export Data</h2>
     <div class="list-group list-group-flush">
+      <% if (boleh('kependudukan')) { %>
       <a class="list-group-item list-group-item-action" href="/laporan/export/warga.xlsx"><i class="bi bi-file-earmark-excel text-success"></i> Data Warga & KK (Excel)</a>
       <a class="list-group-item list-group-item-action" href="/laporan/export/rekap.pdf" target="_blank"><i class="bi bi-file-earmark-pdf text-danger"></i> Rekapitulasi Warga (PDF)</a>
       <a class="list-group-item list-group-item-action" href="/laporan/export/mutasi.xlsx"><i class="bi bi-file-earmark-excel text-success"></i> Data Mutasi (Excel)</a>
+      <% } if (boleh('keuangan')) { %>
       <a class="list-group-item list-group-item-action" href="/laporan/export/iuran.xlsx?tahun=<%= tahun %>"><i class="bi bi-file-earmark-excel text-success"></i> Rekap Iuran <%= tahun %> (Excel)</a>
       <a class="list-group-item list-group-item-action" href="/laporan/export/kas.xlsx?tahun=<%= tahun %>"><i class="bi bi-file-earmark-excel text-success"></i> Buku Kas <%= tahun %> (Excel)</a>
       <a class="list-group-item list-group-item-action" href="/laporan/export/kas.pdf?tahun=<%= tahun %>" target="_blank"><i class="bi bi-file-earmark-pdf text-danger"></i> Laporan Kas <%= tahun %> (PDF)</a>
+      <% } %>
     </div>
   </div></div></div>
   <div class="col-lg-8"><div class="card h-100"><div class="card-body">

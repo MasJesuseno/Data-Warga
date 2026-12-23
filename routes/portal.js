@@ -2,12 +2,13 @@
 const router = require('express').Router();
 const db = require('../config/db');
 const { wrap } = require('../middleware/auth');
+const { catat } = require('../config/log');
 
 // Kolom yang boleh diubah sendiri oleh warga. Data kependudukan inti (NIK, nama, tgl lahir) hanya diubah pengurus.
 const BOLEH_UBAH = ['no_hp', 'email', 'pekerjaan', 'pendidikan', 'status_perkawinan'];
 
 router.use((req, res, next) => {
-  if (req.session.user.role === 'admin') return res.redirect('/dashboard');
+  if (req.session.user.role !== 'warga') return res.redirect('/dashboard');
   if (!req.session.user.kk_id) return res.render('error', { title: 'Belum terhubung', message: 'Akun Anda belum terhubung ke Kartu Keluarga. Hubungi pengurus RT.' });
   next();
 });
@@ -33,7 +34,9 @@ router.get('/anggota/:id/edit', wrap(async (req, res) => {
 router.post('/anggota/:id/edit', wrap(async (req, res) => {
   const data = Object.fromEntries(BOLEH_UBAH.map((f) => [f, (req.body[f] || '').trim() || null]));
   if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) { req.flash('danger', 'Alamat email tidak valid.'); return res.redirect(`/portal/anggota/${req.params.id}/edit`); }
+  const [[lama]] = await db.query('SELECT * FROM warga WHERE id = ? AND kk_id = ?', [req.params.id, req.session.user.kk_id]);
   const [r] = await db.query('UPDATE warga SET ? WHERE id = ? AND kk_id = ?', [data, req.params.id, req.session.user.kk_id]);
+  if (lama) await catat(req, { aksi: 'Ubah', objek: 'Warga', id: lama.id, ringkasan: `Data ${lama.nama} diperbarui oleh warga`, lama, baru: data });
   req.flash(r.affectedRows ? 'success' : 'danger', r.affectedRows ? 'Data berhasil diperbarui.' : 'Data tidak ditemukan.');
   res.redirect('/portal');
 }));
@@ -73,6 +76,7 @@ router.post('/surat/ajukan', wrap(async (req, res) => {
     await db.query('UPDATE users SET email = ? WHERE id = ?', [e, req.session.user.id]);
     await db.query("UPDATE warga SET email = ? WHERE id = ? AND kk_id = ? AND (email IS NULL OR email = '')", [e, req.body.warga_id, req.session.user.kk_id]);
   }
+  await catat(req, { aksi: 'Tambah', objek: 'Surat', id: hasil.id, ringkasan: `Mengajukan surat domisili (${String(req.body.keperluan).trim()})` });
   notif.latar(notif.suratDiajukan, hasil.id); // email ke pengurus (di latar belakang)
   const [[sb]] = await db.query('SELECT email_notifikasi FROM surat_domisili WHERE id = ?', [hasil.id]);
   const emailKabar = sb && sb.email_notifikasi;
@@ -83,7 +87,8 @@ router.post('/surat/ajukan', wrap(async (req, res) => {
 
 // Membatalkan pengajuan yang belum diproses
 router.post('/surat/:id/batal', wrap(async (req, res) => {
-  await db.query("DELETE FROM surat_domisili WHERE id = ? AND kk_id = ? AND status = 'Diajukan'", [req.params.id, req.session.user.kk_id]);
+  const [r] = await db.query("DELETE FROM surat_domisili WHERE id = ? AND kk_id = ? AND status = 'Diajukan'", [req.params.id, req.session.user.kk_id]);
+  if (r.affectedRows) await catat(req, { aksi: 'Hapus', objek: 'Surat', id: req.params.id, ringkasan: 'Warga membatalkan pengajuan surat domisili' });
   req.flash('success', 'Pengajuan dibatalkan.');
   res.redirect('/portal/surat');
 }));

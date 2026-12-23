@@ -1,7 +1,8 @@
 const router = require('express').Router();
 const db = require('../config/db');
 const { wrap } = require('../middleware/auth');
-const { today, BULAN } = require('../config/helpers');
+const { today, BULAN, rupiah } = require('../config/helpers');
+const { catat } = require('../config/log');
 const { daftarKK, kkAktif, kkUntukIuran } = require('../config/kk');
 
 // Rekap iuran per tahun: baris = KK, kolom = bulan
@@ -41,6 +42,7 @@ router.post('/bayar', wrap(async (req, res) => {
   if (!kk) { req.flash('danger', 'Kartu Keluarga tidak ditemukan atau sudah diarsipkan.'); return res.redirect(`/iuran?tahun=${Number(tahun) || ''}`); }
   const conn = await db.getConnection();
   let dicatat = 0;
+  const bulanBaru = [];
   try {
     await conn.beginTransaction();
     for (const b of bulan) {
@@ -49,10 +51,12 @@ router.post('/bayar', wrap(async (req, res) => {
         [kk_id, b, tahun, jumlah, tanggal_bayar, keterangan || null, req.session.user.id]);
       if (!r.affectedRows) continue; // sudah dibayar sebelumnya
       dicatat++;
+      bulanBaru.push(b);
       await conn.query(
         "INSERT INTO kas (tanggal, jenis, kategori, keterangan, jumlah, iuran_id, dicatat_oleh) VALUES (?, 'Masuk', 'Iuran Warga', ?, ?, ?, ?)",
         [tanggal_bayar, `Iuran ${BULAN[b]} ${tahun} - ${kk.kepala_keluarga}`, jumlah, r.insertId, req.session.user.id]);
     }
+    if (dicatat) await catat(req, { aksi: 'Tambah', objek: 'Iuran', id: kk.id, ringkasan: `Iuran ${kk.kepala_keluarga} ${tahun}: ${bulanBaru.map((b) => BULAN[b]).join(', ')} @ ${rupiah(jumlah)}` }, conn);
     await conn.commit();
   } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
 
@@ -61,8 +65,9 @@ router.post('/bayar', wrap(async (req, res) => {
 }));
 
 router.post('/:id/hapus', wrap(async (req, res) => {
-  const [[i]] = await db.query('SELECT tahun FROM iuran WHERE id = ?', [req.params.id]);
+  const [[i]] = await db.query('SELECT i.*, k.kepala_keluarga FROM iuran i JOIN kartu_keluarga k ON k.id = i.kk_id WHERE i.id = ?', [req.params.id]);
   await db.query('DELETE FROM iuran WHERE id = ?', [req.params.id]); // baris kas terkait ikut terhapus (cascade)
+  if (i) await catat(req, { aksi: 'Hapus', objek: 'Iuran', id: i.id, ringkasan: `Pembayaran ${i.kepala_keluarga} ${BULAN[i.bulan]} ${i.tahun} (${rupiah(i.jumlah)}) dibatalkan`, lama: i });
   req.flash('success', 'Pembayaran iuran dibatalkan.');
   res.redirect(`/iuran?tahun=${i ? i.tahun : ''}`);
 }));

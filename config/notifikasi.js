@@ -25,11 +25,11 @@ const tabel = (baris) => `<table style="border-collapse:collapse;margin:8px 0">$
   `<tr><td style="padding:3px 12px 3px 0;color:#666">${esc(k)}</td><td style="padding:3px 0"><b>${esc(v)}</b></td></tr>`).join('')}</table>`;
 const tombol = (url, label) => (url ? `<p><a href="${esc(url)}" style="background:#198754;color:#fff;padding:9px 16px;border-radius:5px;text-decoration:none;display:inline-block">${esc(label)}</a></p>` : '');
 
-// Penerima pengurus: daftar di pengaturan, atau (bila kosong) email semua akun admin
+// Penerima pengurus: daftar di pengaturan, atau (bila kosong) email akun Ketua & Sekretaris
 async function emailPengurus() {
   const dariPengaturan = daftarEmail(peng.semua().notif_admin_email);
   if (dariPengaturan.length) return dariPengaturan;
-  const [rows] = await db.query("SELECT email FROM users WHERE role = 'admin' AND email IS NOT NULL AND email <> ''");
+  const [rows] = await db.query("SELECT email FROM users WHERE role IN ('admin', 'sekretaris') AND email IS NOT NULL AND email <> ''");
   return daftarEmail(rows.map((r) => r.email).join(','));
 }
 

@@ -23,7 +23,7 @@
           <td><a href="/surat/<%= s.id %>"><%= s.nama %></a><div class="font-monospace text-muted"><%= s.nik %></div></td>
           
           <td class="small"><%= s.keperluan %></td>
-          <td class="small"><%= s.pengaju || '-' %> <span class="text-muted">(<%= s.pengaju_role === 'admin' ? 'pengurus' : 'warga' %>)</span></td>
+          <td class="small"><%= s.pengaju || '-' %> <span class="text-muted">(<%= s.pengaju_role === 'warga' ? 'warga' : 'pengurus' %>)</span></td>
           <td><%- include('../partials/surat-status', { status: s.status }) %></td>
           <td class="small font-monospace"><%= s.nomor_surat || '-' %></td>
           <td class="text-end text-nowrap">

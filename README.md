@@ -66,18 +66,28 @@ Buka **http://localhost:3000** di browser.
 
 ## 3. Fitur
 
-### Untuk pengurus (admin)
+### Untuk pengurus
+
+| Peran | Akses |
+|---|---|
+| Ketua / Admin | Semua menu, termasuk Akun Pengguna, Log Aktivitas, dan Pengaturan |
+| Sekretaris | KK, warga, mutasi, surat, serta export-nya |
+| Bendahara | Iuran, buku kas, serta export-nya |
+
+Dashboard dan laporan ringkas bisa dibuka semua pengurus. Peran diatur Ketua di menu Akun Pengguna dan langsung berlaku.
+
 | Menu | Isi |
 |---|---|
 | Dashboard | Jumlah KK & warga, L/P, saldo kas, grafik usia, progres iuran bulan ini, mutasi terbaru |
 | Kartu Keluarga | Tambah/edit KK, **arsipkan** KK yang sudah pindah (riwayat iuran & kas tetap ada; hapus permanen hanya untuk KK kosong), **unggah foto/scan KK** (JPG, PNG, WEBP, PDF), lihat anggota, buat akun login warga, riwayat iuran |
 | Data Warga | Cari & filter warga (nama/NIK/No. KK/email, L/P, status), edit data termasuk **email**, export Excel |
-| Mutasi Warga | **Lahir / Pindah Masuk** → menambah warga baru ke KK. **Meninggal / Pindah Keluar** → mengubah status warga (data tidak dihapus, riwayat tetap ada) |
+| Mutasi Warga | **Lahir / Pindah Masuk** → menambah warga baru ke KK. **Meninggal / Pindah Keluar** → mengubah status warga (data tidak dihapus, riwayat tetap ada). Bila kepala keluarga yang pergi, penggantinya wajib dipilih. Menghapus catatan terakhir mengembalikan status warga dan kepala keluarganya |
 | Iuran Warga | Tabel 12 bulan per KK, catat bayar (bisa beberapa bulan sekaligus), batalkan pembayaran. Pembayaran otomatis masuk Buku Kas |
 | Buku Kas | Pemasukan/pengeluaran, saldo berjalan, filter bulan/tahun, export Excel & PDF |
 | Laporan & Export | Statistik usia, agama, pendidikan, pekerjaan, mutasi tahun ini; export Excel (warga, KK, iuran, kas, mutasi) & PDF (rekap warga, laporan kas) |
 | Surat Domisili | Periksa pengajuan Surat Keterangan Domisili dari warga, rapikan isian, setujui (nomor surat otomatis) atau tolak dengan alasan; surat yang sudah bernomor hanya bisa **dibatalkan**, tidak dihapus; bisa juga membuat surat langsung. Cetak PDF berkop surat |
-| Akun Pengguna | Tambah akun admin/warga, reset password, hapus akun |
+| Akun Pengguna | Tambah akun pengurus/warga, ubah peran, reset password, hapus akun |
+| Log Aktivitas | Siapa menambah, mengubah, menghapus, atau mengunduh apa dan kapan, dengan nilai sebelum & sesudah. Hanya bisa dibaca |
 | Pengaturan → Email SMTP | Server SMTP (mis. Sumopod), tes kirim email, notifikasi Surat Domisili, riwayat pengiriman |
 | Pengaturan | RT, RW, Kampung, Desa/Kelurahan, Kecamatan, Kabupaten/Kota, Provinsi, Negara, Kode Pos; nama Ketua RT, alamat sekretariat, kode & masa berlaku surat, iuran bulanan; **upload logo** dan **tanda tangan Ketua RT** |
 
@@ -142,7 +152,7 @@ Password SMTP disimpan **terenkripsi** (kuncinya dari `SESSION_SECRET` di `.env`
 
 | Kejadian | Penerima | Isi |
 |---|---|---|
-| Warga mengajukan surat | Pengurus — daftar email di pengaturan, atau email semua akun admin | Data pengajuan + tombol "Periksa" |
+| Warga mengajukan surat | Pengurus — daftar email di pengaturan, atau email akun Ketua & Sekretaris | Data pengajuan + tombol "Periksa" |
 | Surat disetujui | Warga | Nomor surat, masa berlaku, **lampiran PDF surat** |
 | Surat ditolak | Warga | Alasan penolakan + tombol "Ajukan Ulang" |
 
@@ -166,6 +176,12 @@ Password SMTP disimpan **terenkripsi** (kuncinya dari `SESSION_SECRET` di `.env`
 3. Isi `SESSION_SECRET` di `.env` dengan teks acak (lihat bagian Instalasi). Bila password SMTP pernah disimpan, isi ulang.
 4. `npm start`. Semua pengguna perlu masuk ulang.
 
+### Update dari versi sebelumnya (v6.2 → v6.3)
+
+1. Hentikan aplikasi, lalu `npm run backup`.
+2. Salin file baru, jalankan `npm install`, `npm run db:init`, lalu `npm start`.
+3. Akun admin lama menjadi Ketua / Admin. Buat akun Sekretaris dan Bendahara di menu Akun Pengguna.
+
 ## 8. Struktur folder
 
 ```
@@ -174,7 +190,9 @@ config/db.js         ← koneksi MySQL
 config/helpers.js    ← format rupiah/tanggal, pilihan dropdown
 middleware/auth.js   ← cek login & peran
 middleware/keamanan.js ← anti-CSRF, pembatas login, pengecekan sesi
-config/kk.js         ← daftar KK aktif/arsip
+config/kk.js         ← daftar KK aktif/arsip, ganti kepala keluarga
+config/peran.js      ← peran & bidang aksesnya
+config/log.js        ← pencatat log aktivitas
 scripts/             ← backup & jadwal backup
 tests/               ← tes otomatis (npm test)
 routes/              ← logika tiap menu (kk, warga, mutasi, iuran, kas, laporan, users, surat, portal)
@@ -194,7 +212,7 @@ database/seed.js     ← data contoh
 
 ## 9. Tabel database
 
-`kartu_keluarga`, `warga`, `users`, `mutasi`, `iuran`, `kas`, `surat_domisili`, `pengaturan`, `email_log`. Lihat `database/schema.sql` untuk detail kolom.
+`kartu_keluarga`, `warga`, `users`, `mutasi`, `iuran`, `kas`, `surat_domisili`, `pengaturan`, `email_log`, `log_aktivitas`. Lihat `database/schema.sql` untuk detail kolom.
 
 ## 10. Backup data
 
@@ -223,4 +241,4 @@ Data NIK dan KK termasuk data pribadi. Aplikasi ini dirancang untuk dipakai di k
 
 ## 12. Tes otomatis
 
-`npm test` memakai database terpisah `pendataan_warga_rt_uji` yang dibuat dan dihapus sendiri; data asli tidak disentuh.
+`npm test` memakai database terpisah berawalan `pendataan_warga_rt_uji` yang dibuat dan dihapus sendiri; data asli tidak disentuh.

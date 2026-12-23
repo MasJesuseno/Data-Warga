@@ -17,8 +17,9 @@ const path = require('path');
 const helpers = require('./config/helpers');
 const db = require('./config/db');
 const peng = require('./config/pengaturan');
-const { requireLogin, requireAdmin } = require('./middleware/auth');
+const { requireLogin, requireAkses } = require('./middleware/auth');
 const aman = require('./middleware/keamanan');
+const { PERAN, boleh } = require('./config/peran');
 
 if (aman.rahasiaLemah(process.env.SESSION_SECRET)) {
   console.error('\n✘ SESSION_SECRET di file .env masih kosong, terlalu pendek, atau masih contoh.');
@@ -58,6 +59,8 @@ app.use((req, res, next) => {
   res.locals.flash = req.session.flash || null;
   delete req.session.flash;
   res.locals.h = helpers;
+  res.locals.PERAN = PERAN;
+  res.locals.boleh = (bidang) => boleh(req.session.user, bidang);
   res.locals.path = req.path;
   res.locals.FOTO_KK_MAX_MB = Number(process.env.FOTO_KK_MAX_MB || 5);
   req.flash = (type, msg) => { req.session.flash = { type, msg }; };
@@ -87,7 +90,7 @@ app.get('/logo', (req, res) => peng.kirimGambar(res, res.locals.P.logo));
 // Jumlah pengajuan surat yang menunggu → badge di menu admin
 app.use(async (req, res, next) => {
   res.locals.suratPending = 0;
-  if (req.session.user?.role === 'admin') {
+  if (boleh(req.session.user, 'kependudukan')) {
     try {
       const [[r]] = await db.query("SELECT COUNT(*) n FROM surat_domisili WHERE status = 'Diajukan'");
       res.locals.suratPending = r.n;
@@ -98,20 +101,21 @@ app.use(async (req, res, next) => {
 
 app.use('/', require('./routes/auth'));
 app.use('/portal', requireLogin, require('./routes/portal'));
-app.use('/dashboard', requireAdmin, require('./routes/dashboard'));
-app.use('/kk', requireAdmin, require('./routes/kk'));
-app.use('/warga', requireAdmin, require('./routes/warga'));
-app.use('/mutasi', requireAdmin, require('./routes/mutasi'));
-app.use('/iuran', requireAdmin, require('./routes/iuran'));
-app.use('/kas', requireAdmin, require('./routes/kas'));
-app.use('/laporan', requireAdmin, require('./routes/laporan'));
-app.use('/users', requireAdmin, require('./routes/users'));
-app.use('/surat', requireAdmin, require('./routes/surat'));
-app.use('/pengaturan', requireAdmin, require('./routes/pengaturan'));
+app.use('/dashboard', requireAkses('pengurus'), require('./routes/dashboard'));
+app.use('/kk', requireAkses('kependudukan'), require('./routes/kk'));
+app.use('/warga', requireAkses('kependudukan'), require('./routes/warga'));
+app.use('/mutasi', requireAkses('kependudukan'), require('./routes/mutasi'));
+app.use('/iuran', requireAkses('keuangan'), require('./routes/iuran'));
+app.use('/kas', requireAkses('keuangan'), require('./routes/kas'));
+app.use('/laporan', requireAkses('pengurus'), require('./routes/laporan'));
+app.use('/users', requireAkses('sistem'), require('./routes/users'));
+app.use('/surat', requireAkses('kependudukan'), require('./routes/surat'));
+app.use('/pengaturan', requireAkses('sistem'), require('./routes/pengaturan'));
+app.use('/log', requireAkses('sistem'), require('./routes/log'));
 
 app.get('/', (req, res) => {
   if (!req.session.user) return res.redirect('/login');
-  res.redirect(req.session.user.role === 'admin' ? '/dashboard' : '/portal');
+  res.redirect(req.session.user.role === 'warga' ? '/portal' : '/dashboard');
 });
 
 app.use((req, res) => res.status(404).render('error', { title: 'Tidak ditemukan', message: 'Halaman tidak ditemukan.', layout: req.session.user ? 'layout' : 'layout-auth' }));

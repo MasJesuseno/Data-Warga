@@ -92,7 +92,7 @@
       </div>
       <label class="form-label mt-2">Email penerima pengurus</label>
       <input name="notif_admin_email" value="<%= v.notif_admin_email %>" class="form-control" placeholder="<%= emailAdminAkun || 'mis. ketua@contoh.id, sekretaris@contoh.id' %>">
-      <div class="form-text">Pisahkan dengan koma. Kosong = dikirim ke email akun admin<%= emailAdminAkun ? ' (' + emailAdminAkun + ')' : ' (belum ada akun admin yang mengisi email — isi di Akun Saya / Akun Pengguna)' %>.</div>
+      <div class="form-text">Pisahkan dengan koma. Kosong = dikirim ke email akun Ketua & Sekretaris<%= emailAdminAkun ? ' (' + emailAdminAkun + ')' : ' (belum ada yang mengisi email — isi di Akun Saya / Akun Pengguna)' %>.</div>
     </div>
     <div class="col-md-6">
       <div class="form-check form-switch">

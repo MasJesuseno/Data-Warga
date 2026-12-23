@@ -2,6 +2,7 @@
 const router = require('express').Router();
 const { wrap } = require('../middleware/auth');
 const peng = require('../config/pengaturan');
+const { catat } = require('../config/log');
 
 router.get('/', (req, res) => {
   res.render('pengaturan/index', { title: 'Pengaturan', v: peng.semua(), MAX_MB: peng.MAX_MB });
@@ -34,6 +35,7 @@ router.post('/', peng.terimaGambar, wrap(async (req, res) => {
     if (file) { d[jenis] = peng.simpanGambar(jenis, file); dihapusNanti.push(lama[jenis]); }
   }
   await peng.simpan(d);
+  await catat(req, { aksi: 'Ubah', objek: 'Pengaturan', ringkasan: 'Pengaturan umum diubah', lama, baru: d });
   dihapusNanti.forEach(peng.hapusGambar);
   req.flash('success', 'Pengaturan disimpan.');
   res.redirect('/pengaturan');
@@ -44,6 +46,7 @@ router.post('/hapus/:jenis', wrap(async (req, res) => {
   const lama = peng.semua()[req.params.jenis];
   await peng.simpan({ [req.params.jenis]: '' });
   peng.hapusGambar(lama);
+  if (lama) await catat(req, { aksi: 'Hapus', objek: 'Pengaturan', ringkasan: req.params.jenis === 'logo' ? 'Logo dihapus' : 'Tanda tangan Ketua RT dihapus' });
   req.flash('success', `${req.params.jenis === 'logo' ? 'Logo' : 'Tanda tangan'} dihapus.`);
   res.redirect('/pengaturan');
 }));
@@ -90,7 +93,7 @@ function validasiSmtp(d) {
 async function tampilEmail(res, v, extra = {}) {
   const db = require('../config/db');
   const [log] = await db.query('SELECT * FROM email_log ORDER BY id DESC LIMIT 15').catch(() => [[]]);
-  const [[adm]] = await db.query("SELECT GROUP_CONCAT(email SEPARATOR ', ') e FROM users WHERE role='admin' AND email IS NOT NULL AND email <> ''");
+  const [[adm]] = await db.query("SELECT GROUP_CONCAT(email SEPARATOR ', ') e FROM users WHERE role IN ('admin','sekretaris') AND email IS NOT NULL AND email <> ''");
   res.render('pengaturan/email', {
     title: 'Pengaturan Email SMTP', v, log, emailAdminAkun: adm.e || '',
     adaPass: !!v.smtp_pass, passRusak: !!v.smtp_pass && email.dekripsi(v.smtp_pass) === null, tujuanTes: '', ...extra,
@@ -137,6 +140,8 @@ router.post('/email', wrap(async (req, res) => {
   if (hapusPass) d.smtp_pass = '';
   else if (passBaru) d.smtp_pass = email.enkripsi(passBaru);
   await peng.simpan(d);
+  await catat(req, { aksi: 'Ubah', objek: 'Pengaturan', ringkasan: 'Pengaturan email diubah', lama, baru: d });
+  if (hapusPass || passBaru) await catat(req, { aksi: 'Ubah', objek: 'Pengaturan', ringkasan: hapusPass ? 'Password SMTP dihapus' : 'Password SMTP diganti' });
   req.flash('success', 'Pengaturan email SMTP disimpan.');
   res.redirect('/pengaturan/email');
 }));

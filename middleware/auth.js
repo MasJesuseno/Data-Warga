@@ -1,12 +1,15 @@
+const { boleh } = require('../config/peran');
+
 exports.requireLogin = (req, res, next) => {
   if (!req.session.user) return res.redirect('/login');
   next();
 };
 
-exports.requireAdmin = (req, res, next) => {
+// bidang: lihat config/peran.js
+exports.requireAkses = (bidang) => (req, res, next) => {
   if (!req.session.user) return res.redirect('/login');
-  if (req.session.user.role !== 'admin') {
-    return res.status(403).render('error', { title: 'Akses ditolak', message: 'Halaman ini hanya untuk pengurus RT.' });
+  if (!boleh(req.session.user, bidang)) {
+    return res.status(403).render('error', { title: 'Akses ditolak', message: 'Halaman ini tidak tersedia untuk peran Anda.' });
   }
   next();
 };

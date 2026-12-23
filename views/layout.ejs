@@ -10,18 +10,19 @@
 </head>
 <body>
 <%
-  const menu = user && user.role === 'admin' ? [
+  const menu = user && user.role !== 'warga' ? [
     ['/dashboard', 'speedometer2', 'Dashboard'],
-    ['/kk', 'house-door', 'Kartu Keluarga'],
-    ['/warga', 'people', 'Data Warga'],
-    ['/mutasi', 'arrow-left-right', 'Mutasi Warga'],
-    ['/iuran', 'cash-coin', 'Iuran Warga'],
-    ['/kas', 'journal-text', 'Buku Kas'],
+    ['/kk', 'house-door', 'Kartu Keluarga', 0, 'kependudukan'],
+    ['/warga', 'people', 'Data Warga', 0, 'kependudukan'],
+    ['/mutasi', 'arrow-left-right', 'Mutasi Warga', 0, 'kependudukan'],
+    ['/iuran', 'cash-coin', 'Iuran Warga', 0, 'keuangan'],
+    ['/kas', 'journal-text', 'Buku Kas', 0, 'keuangan'],
     ['/laporan', 'bar-chart', 'Laporan & Export'],
-    ['/surat', 'envelope-paper', 'Surat Domisili', suratPending],
-    ['/users', 'person-gear', 'Akun Pengguna'],
-    ['/pengaturan', 'gear', 'Pengaturan'],
-  ] : [['/portal', 'house-heart', 'Keluarga Saya'], ['/portal/surat', 'envelope-paper', 'Surat Domisili']];
+    ['/surat', 'envelope-paper', 'Surat Domisili', suratPending, 'kependudukan'],
+    ['/users', 'person-gear', 'Akun Pengguna', 0, 'sistem'],
+    ['/log', 'clock-history', 'Log Aktivitas', 0, 'sistem'],
+    ['/pengaturan', 'gear', 'Pengaturan', 0, 'sistem'],
+  ].filter(m => !m[4] || boleh(m[4])) : [['/portal', 'house-heart', 'Keluarga Saya'], ['/portal/surat', 'envelope-paper', 'Surat Domisili']];
   // menu aktif = awalan path terpanjang yang cocok
   const aktif = menu.map(m => m[0]).filter(href => path === href || path.startsWith(href + '/')).sort((a, b) => b.length - a.length)[0];
 %>
@@ -47,7 +48,7 @@
       <% }) %>
     </ul>
     <div class="mt-auto p-3 border-top border-light border-opacity-25 small">
-      <div class="mb-2"><i class="bi bi-person-circle"></i> <%= user.nama %> <span class="badge bg-light text-success"><%= user.role %></span></div>
+      <div class="mb-2"><i class="bi bi-person-circle"></i> <%= user.nama %> <span class="badge bg-light text-success"><%= PERAN[user.role] %></span></div>
       <a href="/ganti-password" class="text-white-50 text-decoration-none d-block mb-1"><i class="bi bi-person-gear"></i> Akun saya (email & password)</a>
       <form action="/logout" method="post"><button class="btn btn-sm btn-outline-light w-100"><i class="bi bi-box-arrow-right"></i> Keluar</button></form>
     </div>
