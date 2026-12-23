@@ -16,6 +16,7 @@
           <td class="small">
             <% if (s.status === 'Disetujui') { %>No. <span class="font-monospace"><%= s.nomor_surat %></span><br><span class="text-muted">Berlaku s.d. <%= h.tanggal(s.berlaku_sampai) %></span>
             <% } else if (s.status === 'Ditolak') { %><span class="text-danger"><%= s.catatan %></span>
+            <% } else if (s.status === 'Dibatalkan') { %>No. <span class="font-monospace"><%= s.nomor_surat %></span><br><span class="text-danger">Dibatalkan: <%= s.catatan %></span>
             <% } else { %><span class="text-muted">Sedang diperiksa pengurus</span><% } %>
           </td>
           <td class="text-end text-nowrap">

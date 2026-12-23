@@ -1,9 +1,13 @@
 <div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
   <form class="d-flex gap-2" method="get">
+    <% if (locals.arsip) { %><input type="hidden" name="status" value="arsip"><% } %>
     <input name="q" value="<%= q %>" class="form-control" placeholder="Cari No. KK / nama / alamat">
     <button class="btn btn-outline-success"><i class="bi bi-search"></i></button>
   </form>
-  <a href="/kk/tambah" class="btn btn-success"><i class="bi bi-plus-lg"></i> Tambah KK</a>
+  <div class="d-flex gap-2">
+    <a href="/kk<%= locals.arsip ? '' : '?status=arsip' %>" class="btn btn-outline-secondary"><i class="bi bi-archive"></i> <%= locals.arsip ? 'KK aktif' : 'Arsip' %></a>
+    <a href="/kk/tambah" class="btn btn-success"><i class="bi bi-plus-lg"></i> Tambah KK</a>
+  </div>
 </div>
 <div class="card"><div class="table-responsive">
   <table class="table table-hover mb-0">

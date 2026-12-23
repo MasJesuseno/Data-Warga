@@ -20,7 +20,7 @@ const daftarWarga = async () => (await db.query(`SELECT w.id, w.nik, w.nama, w.e
 
 router.get('/', wrap(async (req, res) => {
   // Bawaan: tampilkan SEMUA surat (yang menunggu tetap di urutan teratas)
-  const status = ['Diajukan', 'Disetujui', 'Ditolak'].includes(req.query.status) ? req.query.status : '';
+  const status = ['Diajukan', 'Disetujui', 'Ditolak', 'Dibatalkan'].includes(req.query.status) ? req.query.status : '';
   const q = (req.query.q || '').trim();
   const [jml] = await db.query('SELECT status, COUNT(*) n FROM surat_domisili GROUP BY status');
   const hitung = { '': 0 };
@@ -89,9 +89,19 @@ router.post('/:id/tolak', wrap(async (req, res) => {
 }));
 
 router.post('/:id/hapus', wrap(async (req, res) => {
-  await db.query('DELETE FROM surat_domisili WHERE id = ?', [req.params.id]);
+  // Surat yang sudah bernomor adalah arsip: hanya bisa dibatalkan, agar nomornya tidak terpakai lagi
+  const [r] = await db.query('DELETE FROM surat_domisili WHERE id = ? AND nomor_urut IS NULL', [req.params.id]);
+  if (!r.affectedRows) { req.flash('danger', 'Surat yang sudah bernomor tidak bisa dihapus. Gunakan Batalkan surat.'); return res.redirect(`/surat/${req.params.id}`); }
   req.flash('success', 'Data surat dihapus.');
   res.redirect('/surat');
+}));
+
+router.post('/:id/batalkan', wrap(async (req, res) => {
+  const alasan = String(req.body.catatan || '').trim().slice(0, 255);
+  if (!alasan) { req.flash('danger', 'Tuliskan alasan pembatalan.'); return res.redirect(`/surat/${req.params.id}`); }
+  const [r] = await db.query("UPDATE surat_domisili SET status = 'Dibatalkan', catatan = ? WHERE id = ? AND status = 'Disetujui'", [alasan, req.params.id]);
+  req.flash(r.affectedRows ? 'success' : 'warning', r.affectedRows ? 'Surat dibatalkan. Nomornya tetap tercatat dan tidak dipakai ulang.' : 'Hanya surat yang sudah disetujui yang bisa dibatalkan.');
+  res.redirect(`/surat/${req.params.id}`);
 }));
 
 router.get('/:id/pdf', wrap(async (req, res) => {

@@ -26,7 +26,7 @@
         <tr><th>Diajukan</th><td><%= h.tanggal(s.created_at) %> oleh <%= s.pengaju || '-' %></td></tr>
         <% if (s.status !== 'Diajukan') { %><tr><th>Diproses oleh</th><td><%= s.pemroses || '-' %></td></tr><% } %>
         <% if (s.status === 'Disetujui') { %><tr><th>Tanggal surat / Berlaku s.d.</th><td><%= h.tanggal(s.tanggal_surat) %> / <%= h.tanggal(s.berlaku_sampai) %></td></tr><% } %>
-        <% if (s.catatan) { %><tr><th>Alasan ditolak</th><td class="text-danger"><%= s.catatan %></td></tr><% } %>
+        <% if (s.catatan) { %><tr><th><%= s.status === 'Dibatalkan' ? 'Alasan dibatalkan' : 'Alasan ditolak' %></th><td class="text-danger"><%= s.catatan %></td></tr><% } %>
       </table>
       <% if (s.warga_id) { %><a href="/kk/<%= s.kk_id %>" class="small">Lihat data Kartu Keluarga →</a><% } %>
     </div></div>
@@ -56,8 +56,18 @@
         </form>
       </div></div>
     <% } %>
-    <form method="post" action="/surat/<%= s.id %>/hapus" class="text-end" data-confirm="Hapus data surat ini? Nomor surat yang sudah terbit tidak akan dipakai ulang.">
+    <% if (s.status === 'Disetujui') { %>
+      <div class="card"><div class="card-body">
+        <form method="post" action="/surat/<%= s.id %>/batalkan" data-confirm="Batalkan surat ini? PDF-nya tidak bisa diunduh lagi.">
+          <label class="form-label small">Batalkan surat (nomor tetap tercatat)</label>
+          <input name="catatan" class="form-control mb-2" maxlength="255" required placeholder="Alasan pembatalan">
+          <button class="btn btn-sm btn-outline-danger w-100"><i class="bi bi-slash-circle"></i> Batalkan surat</button>
+        </form>
+      </div></div>
+    <% } else if (!s.nomor_urut) { %>
+    <form method="post" action="/surat/<%= s.id %>/hapus" class="text-end" data-confirm="Hapus data pengajuan ini?">
       <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Hapus</button>
     </form>
+    <% } %>
   </div>
 </div>

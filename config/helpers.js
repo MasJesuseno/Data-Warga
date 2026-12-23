@@ -42,9 +42,10 @@ const pickWarga = (body) => {
   return data;
 };
 
+const MIN_PASSWORD = 8;
 const validNik = (s) => /^\d{16}$/.test(String(s || ''));
 const validEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || '').trim());
 
 const isPdf = (nama) => /\.pdf$/i.test(nama || '');
 
-module.exports = { isPdf, BULAN, rupiah, tanggal, umur, today, OPSI, WARGA_FIELDS, pickWarga, validNik, validEmail };
+module.exports = { MIN_PASSWORD, isPdf, BULAN, rupiah, tanggal, umur, today, OPSI, WARGA_FIELDS, pickWarga, validNik, validEmail };

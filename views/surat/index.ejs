@@ -1,5 +1,5 @@
 <ul class="nav nav-tabs mb-3">
-  <% [['', 'Semua'], ['Diajukan', 'Menunggu'], ['Disetujui', 'Disetujui'], ['Ditolak', 'Ditolak']].forEach(([v, l]) => { %>
+  <% [['', 'Semua'], ['Diajukan', 'Menunggu'], ['Disetujui', 'Disetujui'], ['Ditolak', 'Ditolak'], ['Dibatalkan', 'Dibatalkan']].forEach(([v, l]) => { %>
     <li class="nav-item"><a class="nav-link <%= status === v ? 'active' : '' %>" href="/surat<%= v ? '?status=' + v : '' %>"><%= l %>
       <span class="badge rounded-pill <%= v === 'Diajukan' && hitung[v] ? 'bg-warning text-dark' : 'bg-secondary-subtle text-secondary' %>"><%= hitung[v] || 0 %></span></a></li>
   <% }) %>

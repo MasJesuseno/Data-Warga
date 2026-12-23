@@ -19,10 +19,12 @@
             </form>
           </td>
           <td>
+            <% if (u.id === user.id) { %><a href="/ganti-password" class="small">Akun saya</a><% } else { %>
             <form method="post" action="/users/<%= u.id %>/reset" class="d-flex gap-1" data-confirm="Reset password akun <%= u.username %>?">
-              <input name="password" type="text" class="form-control form-control-sm" placeholder="password baru" minlength="6" required style="max-width:160px">
+              <input name="password" type="text" class="form-control form-control-sm" placeholder="password baru" minlength="8" required style="max-width:160px">
               <button class="btn btn-sm btn-outline-secondary">Reset</button>
             </form>
+            <% } %>
           </td>
           <td class="text-end">
             <% if (u.id !== user.id) { %>

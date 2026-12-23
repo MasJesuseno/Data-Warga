@@ -1,13 +1,15 @@
 {
   "name": "pendataan-warga-rt",
-  "version": "1.0.0",
+  "version": "6.2.0",
   "description": "Sistem Pendataan Warga RT (Node.js + MySQL)",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
     "dev": "node --watch app.js",
     "db:init": "node database/init.js",
-    "db:seed": "node database/seed.js"
+    "db:seed": "node database/seed.js",
+    "backup": "node scripts/backup.js",
+    "test": "node --test tests/aplikasi.test.js"
   },
   "keywords": [],
   "author": "",
@@ -24,8 +26,17 @@
     "express-ejs-layouts": "^2.5.1",
     "express-session": "^1.19.0",
     "multer": "^2.5.0",
-    "mysql2": "^3.24.6",
-    "nodemailer": "^7.0.13",
+    "mysql2": "^3.27.0",
+    "nodemailer": "^11.1.0",
     "pdfkit": "^0.20.2"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "overrides": {
+    "exceljs": {
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1"
+    }
   }
 }

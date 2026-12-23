@@ -8,7 +8,7 @@ Aplikasi web untuk pengurus RT: data Kartu Keluarga & anggota, mutasi warga (lah
 
 ## 1. Yang perlu disiapkan
 
-- **Node.js** versi 18 atau lebih baru → https://nodejs.org (pilih LTS)
+- **Node.js** versi 20 atau lebih baru → https://nodejs.org (pilih LTS)
 - **MySQL** atau **MariaDB** yang berjalan di komputer. Cara paling mudah di Windows: install **XAMPP** lalu klik *Start* pada MySQL.
 
 ## 2. Instalasi
@@ -28,7 +28,13 @@ DB_NAME=pendataan_warga_rt
 NAMA_RT=RT 001 / RW 005
 KELURAHAN=Kelurahan Contoh
 IURAN_BULANAN=20000
-SESSION_SECRET=isi-dengan-kata-acak-panjang
+SESSION_SECRET=       # wajib teks acak, lihat di bawah
+```
+
+Buat `SESSION_SECRET` dengan perintah ini, lalu tempel hasilnya (aplikasi menolak berjalan bila masih kosong atau contoh):
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 Buat database, tabel, dan akun admin:
@@ -56,7 +62,7 @@ Buka **http://localhost:3000** di browser.
 | Admin (pengurus) | `admin` | `admin123` |
 | Warga contoh (jika menjalankan seed) | `budi` | `warga123` |
 
-> ⚠️ Segera ganti password admin lewat menu **Ganti password** setelah login pertama.
+> Password awal wajib diganti (min. 8 karakter) saat pertama masuk. Hal yang sama berlaku untuk akun baru dan akun yang password-nya di-reset pengurus.
 
 ## 3. Fitur
 
@@ -64,13 +70,13 @@ Buka **http://localhost:3000** di browser.
 | Menu | Isi |
 |---|---|
 | Dashboard | Jumlah KK & warga, L/P, saldo kas, grafik usia, progres iuran bulan ini, mutasi terbaru |
-| Kartu Keluarga | Tambah/edit/hapus KK, **unggah foto/scan KK** (JPG, PNG, WEBP, PDF), lihat anggota, buat akun login warga, riwayat iuran |
+| Kartu Keluarga | Tambah/edit KK, **arsipkan** KK yang sudah pindah (riwayat iuran & kas tetap ada; hapus permanen hanya untuk KK kosong), **unggah foto/scan KK** (JPG, PNG, WEBP, PDF), lihat anggota, buat akun login warga, riwayat iuran |
 | Data Warga | Cari & filter warga (nama/NIK/No. KK/email, L/P, status), edit data termasuk **email**, export Excel |
 | Mutasi Warga | **Lahir / Pindah Masuk** → menambah warga baru ke KK. **Meninggal / Pindah Keluar** → mengubah status warga (data tidak dihapus, riwayat tetap ada) |
 | Iuran Warga | Tabel 12 bulan per KK, catat bayar (bisa beberapa bulan sekaligus), batalkan pembayaran. Pembayaran otomatis masuk Buku Kas |
 | Buku Kas | Pemasukan/pengeluaran, saldo berjalan, filter bulan/tahun, export Excel & PDF |
 | Laporan & Export | Statistik usia, agama, pendidikan, pekerjaan, mutasi tahun ini; export Excel (warga, KK, iuran, kas, mutasi) & PDF (rekap warga, laporan kas) |
-| Surat Domisili | Periksa pengajuan Surat Keterangan Domisili dari warga, rapikan isian, setujui (nomor surat otomatis) atau tolak dengan alasan; bisa juga membuat surat langsung. Cetak PDF berkop surat |
+| Surat Domisili | Periksa pengajuan Surat Keterangan Domisili dari warga, rapikan isian, setujui (nomor surat otomatis) atau tolak dengan alasan; surat yang sudah bernomor hanya bisa **dibatalkan**, tidak dihapus; bisa juga membuat surat langsung. Cetak PDF berkop surat |
 | Akun Pengguna | Tambah akun admin/warga, reset password, hapus akun |
 | Pengaturan → Email SMTP | Server SMTP (mis. Sumopod), tes kirim email, notifikasi Surat Domisili, riwayat pengiriman |
 | Pengaturan | RT, RW, Kampung, Desa/Kelurahan, Kecamatan, Kabupaten/Kota, Provinsi, Negara, Kode Pos; nama Ketua RT, alamat sekretariat, kode & masa berlaku surat, iuran bulanan; **upload logo** dan **tanda tangan Ketua RT** |
@@ -153,6 +159,13 @@ Password SMTP disimpan **terenkripsi** (kuncinya dari `SESSION_SECRET` di `.env`
 3. Jalankan `npm run db:init` (menambah kolom email di data warga & akun, serta tabel riwayat email).
 4. `npm start`, lalu buka **Pengaturan → Email SMTP**.
 
+### Update dari versi sebelumnya (v6.1 → v6.2)
+
+1. Hentikan aplikasi, lalu backup database dan folder `uploads/`.
+2. Salin file baru, jalankan `npm install`, lalu `npm run db:init`.
+3. Isi `SESSION_SECRET` di `.env` dengan teks acak (lihat bagian Instalasi). Bila password SMTP pernah disimpan, isi ulang.
+4. `npm start`. Semua pengguna perlu masuk ulang.
+
 ## 8. Struktur folder
 
 ```
@@ -160,6 +173,10 @@ app.js               ← titik masuk aplikasi
 config/db.js         ← koneksi MySQL
 config/helpers.js    ← format rupiah/tanggal, pilihan dropdown
 middleware/auth.js   ← cek login & peran
+middleware/keamanan.js ← anti-CSRF, pembatas login, pengecekan sesi
+config/kk.js         ← daftar KK aktif/arsip
+scripts/             ← backup & jadwal backup
+tests/               ← tes otomatis (npm test)
 routes/              ← logika tiap menu (kk, warga, mutasi, iuran, kas, laporan, users, surat, portal)
 config/surat.js      ← penomoran & cetak PDF surat domisili
 config/fotoKK.js     ← upload & penyimpanan foto KK
@@ -181,16 +198,29 @@ database/seed.js     ← data contoh
 
 ## 10. Backup data
 
-Rutin backup database, misalnya:
-
 ```bash
-mysqldump -u root -p pendataan_warga_rt > backup-warga.sql
+npm run backup
 ```
 
-Di XAMPP bisa juga lewat phpMyAdmin → Export.
+Hasilnya di `backups/harian-TANGGAL-JAM/`: `database.sql` dan salinan folder `uploads/`. 30 backup terakhir disimpan. Opsi di `.env`: `BACKUP_DIR` (sebaiknya drive lain), `BACKUP_SIMPAN`, `MYSQLDUMP_PATH`.
 
-**Jangan lupa ikut salin folder `uploads/`** — foto KK, logo, dan tanda tangan disimpan sebagai file di sana, bukan di database.
+Jadwal otomatis tiap hari jam 20.00 di Windows (sekali saja):
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts\jadwal-backup.ps1
+```
+
+Memulihkan (menimpa data sekarang): impor `database.sql` ke database `pendataan_warga_rt` lewat phpMyAdmin atau `mysql -u root -p pendataan_warga_rt < database.sql`, lalu salin kembali folder `uploads/`.
+
+Backup berisi NIK dan foto KK. Jangan unggah ke GitHub atau tempat umum.
 
 ## 11. Catatan keamanan
 
-Data NIK dan KK termasuk data pribadi. Aplikasi ini dirancang untuk dipakai di komputer/jaringan lokal. Jika ingin dibuka lewat internet, gunakan HTTPS, ganti `SESSION_SECRET`, dan pakai password yang kuat.
+Data NIK dan KK termasuk data pribadi. Aplikasi ini dirancang untuk dipakai di komputer/jaringan lokal. Jika ingin dibuka lewat internet, gunakan HTTPS dan password yang kuat, serta isi `TRUST_PROXY=1` di `.env` bila memakai proxy/tunnel.
+
+- Login dikunci 15 menit setelah 5 kali gagal.
+- Akun yang dihapus atau di-reset langsung keluar dari semua perangkat.
+
+## 12. Tes otomatis
+
+`npm test` memakai database terpisah `pendataan_warga_rt_uji` yang dibuat dan dihapus sendiri; data asli tidak disentuh.

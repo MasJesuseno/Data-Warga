@@ -3,7 +3,7 @@ const db = require('../config/db');
 const { wrap } = require('../middleware/auth');
 const { pickWarga, validNik, validEmail } = require('../config/helpers');
 
-const daftarKK = async () => (await db.query('SELECT id, no_kk, kepala_keluarga, alamat, no_rumah FROM kartu_keluarga ORDER BY kepala_keluarga'))[0];
+const { daftarKK, kkAktif } = require('../config/kk');
 
 function validasi(d) {
   if (!validNik(d.nik)) return 'NIK harus 16 digit angka.';
@@ -36,7 +36,7 @@ router.get('/tambah', wrap(async (req, res) => {
 
 router.post('/tambah', wrap(async (req, res) => {
   const data = { ...pickWarga(req.body), kk_id: req.body.kk_id || null };
-  const err = validasi(data);
+  const err = validasi(data) || (!(await kkAktif(data.kk_id)) && 'Kartu Keluarga tidak ditemukan atau sudah diarsipkan.');
   if (err) return res.render('warga/form', { title: 'Tambah Anggota Keluarga', w: data, kkList: await daftarKK(), action: '/warga/tambah', error: err });
   await db.query('INSERT INTO warga SET ?', [data]);
   req.flash('success', `${data.nama} ditambahkan.`);
@@ -46,14 +46,18 @@ router.post('/tambah', wrap(async (req, res) => {
 router.get('/:id/edit', wrap(async (req, res) => {
   const [[w]] = await db.query('SELECT * FROM warga WHERE id = ?', [req.params.id]);
   if (!w) return res.redirect('/warga');
-  res.render('warga/form', { title: 'Edit Data Warga', w, kkList: await daftarKK(), action: `/warga/${w.id}/edit` });
+  res.render('warga/form', { title: 'Edit Data Warga', w, kkList: await daftarKK(w.kk_id), action: `/warga/${w.id}/edit` });
 }));
 
 router.post('/:id/edit', wrap(async (req, res) => {
   const data = { ...pickWarga(req.body), kk_id: req.body.kk_id || null };
   if (['Aktif', 'Pindah', 'Meninggal'].includes(req.body.status)) data.status = req.body.status;
-  const err = validasi(data);
-  if (err) return res.render('warga/form', { title: 'Edit Data Warga', w: { ...data, id: req.params.id }, kkList: await daftarKK(), action: `/warga/${req.params.id}/edit`, error: err });
+  // Warga aktif tidak boleh berada di KK yang diarsipkan (datanya jadi tidak terlihat)
+  const [[lama]] = await db.query('SELECT kk_id, status FROM warga WHERE id = ?', [req.params.id]);
+  if (!lama) return res.redirect('/warga');
+  const akanAktif = (data.status || lama.status) === 'Aktif' || String(data.kk_id) !== String(lama.kk_id);
+  const err = validasi(data) || (akanAktif && !(await kkAktif(data.kk_id)) && 'Kartu Keluarga ini sudah diarsipkan. Aktifkan dulu KK-nya, atau pilih KK lain.');
+  if (err) return res.render('warga/form', { title: 'Edit Data Warga', w: { ...data, id: req.params.id }, kkList: await daftarKK(lama.kk_id), action: `/warga/${req.params.id}/edit`, error: err });
   await db.query('UPDATE warga SET ? WHERE id = ?', [data, req.params.id]);
   req.flash('success', 'Data warga diperbarui.');
   res.redirect(`/kk/${data.kk_id}`);

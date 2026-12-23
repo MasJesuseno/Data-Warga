@@ -6,7 +6,7 @@ const { wrap } = require('../middleware/auth');
 async function getStatistik() {
   const [[ringkas]] = await db.query(`
     SELECT
-      (SELECT COUNT(*) FROM kartu_keluarga) AS total_kk,
+      (SELECT COUNT(*) FROM kartu_keluarga WHERE status = 'Aktif') AS total_kk,
       COUNT(*) AS total_warga,
       SUM(jenis_kelamin = 'L') AS laki,
       SUM(jenis_kelamin = 'P') AS perempuan
@@ -45,8 +45,8 @@ router.get('/', wrap(async (req, res) => {
   const [[kas]] = await db.query("SELECT COALESCE(SUM(CASE WHEN jenis='Masuk' THEN jumlah ELSE -jumlah END),0) AS saldo FROM kas");
   const now = new Date();
   const [[iuranBulanIni]] = await db.query(`
-    SELECT COUNT(DISTINCT i.kk_id) AS lunas, (SELECT COUNT(*) FROM kartu_keluarga) AS total
-    FROM iuran i WHERE i.bulan = ? AND i.tahun = ?`, [now.getMonth() + 1, now.getFullYear()]);
+    SELECT COUNT(DISTINCT i.kk_id) AS lunas, (SELECT COUNT(*) FROM kartu_keluarga WHERE status = 'Aktif') AS total
+    FROM iuran i JOIN kartu_keluarga k ON k.id = i.kk_id AND k.status = 'Aktif' WHERE i.bulan = ? AND i.tahun = ?`, [now.getMonth() + 1, now.getFullYear()]);
   const [mutasi] = await db.query('SELECT * FROM mutasi ORDER BY tanggal DESC, id DESC LIMIT 5');
   res.render('dashboard', { title: 'Dashboard', stat, saldo: kas.saldo, iuranBulanIni, mutasi, bulanIni: now.getMonth() + 1, tahunIni: now.getFullYear() });
 }));

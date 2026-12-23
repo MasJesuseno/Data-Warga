@@ -15,13 +15,14 @@ function validasi(data) {
 // Daftar KK + pencarian
 router.get('/', wrap(async (req, res) => {
   const q = (req.query.q || '').trim();
+  const arsip = req.query.status === 'arsip';
   const like = `%${q}%`;
   const [rows] = await db.query(`
     SELECT k.*, (SELECT COUNT(*) FROM warga w WHERE w.kk_id = k.id AND w.status = 'Aktif') AS jumlah_anggota
     FROM kartu_keluarga k
-    WHERE (? = '' OR k.no_kk LIKE ? OR k.kepala_keluarga LIKE ? OR k.alamat LIKE ?)
-    ORDER BY k.alamat, k.no_rumah + 0, k.no_rumah`, [q, like, like, like]);
-  res.render('kk/index', { title: 'Kartu Keluarga', rows, q });
+    WHERE k.status = ? AND (? = '' OR k.no_kk LIKE ? OR k.kepala_keluarga LIKE ? OR k.alamat LIKE ?)
+    ORDER BY k.alamat, k.no_rumah + 0, k.no_rumah`, [arsip ? 'Arsip' : 'Aktif', q, like, like, like]);
+  res.render('kk/index', { title: arsip ? 'Arsip Kartu Keluarga' : 'Kartu Keluarga', rows, q, arsip });
 }));
 
 router.get('/tambah', (req, res) => {
@@ -63,7 +64,7 @@ router.get('/:id', wrap(async (req, res) => {
       tanggal_lahir`, [kk.id]);
   const [akun] = await db.query("SELECT id, username, nama FROM users WHERE kk_id = ? AND role = 'warga'", [kk.id]);
   const [iuran] = await db.query('SELECT * FROM iuran WHERE kk_id = ? ORDER BY tahun DESC, bulan DESC LIMIT 12', [kk.id]);
-  res.render('kk/detail', { title: `KK ${kk.no_kk}`, kk, anggota, akun, iuran });
+  res.render('kk/detail', { title: `KK ${kk.no_kk}`, kk, anggota, akun, iuran, bolehHapus: !(await adaRiwayat(kk.id)) });
 }));
 
 router.get('/:id/edit', wrap(async (req, res) => {
@@ -109,11 +110,40 @@ router.post('/:id/foto/hapus', wrap(async (req, res) => {
   res.redirect(`/kk/${req.params.id}`);
 }));
 
+// KK yang sudah punya anggota, iuran, atau surat tidak boleh dihapus karena riwayat & saldo kas ikut hilang
+async function adaRiwayat(id) {
+  const [[r]] = await db.query(`SELECT EXISTS(SELECT 1 FROM warga WHERE kk_id = ?) OR EXISTS(SELECT 1 FROM iuran WHERE kk_id = ?)
+    OR EXISTS(SELECT 1 FROM surat_domisili WHERE kk_id = ?) AS ada`, [id, id, id]);
+  return !!r.ada;
+}
+
+router.post('/:id/arsip', wrap(async (req, res) => {
+  const [[{ n }]] = await db.query("SELECT COUNT(*) n FROM warga WHERE kk_id = ? AND status = 'Aktif'", [req.params.id]);
+  if (n) {
+    req.flash('danger', `Masih ada ${n} anggota aktif. Catat dulu kepindahannya lewat Mutasi (atau pindahkan ke KK lain), baru KK bisa diarsipkan.`);
+    return res.redirect(`/kk/${req.params.id}`);
+  }
+  await db.query("UPDATE kartu_keluarga SET status = 'Arsip', diarsipkan_pada = NOW() WHERE id = ?", [req.params.id]);
+  req.flash('success', 'Kartu Keluarga diarsipkan. Riwayat iuran dan kas tetap tersimpan.');
+  res.redirect(`/kk/${req.params.id}`);
+}));
+
+router.post('/:id/pulihkan', wrap(async (req, res) => {
+  await db.query("UPDATE kartu_keluarga SET status = 'Aktif', diarsipkan_pada = NULL WHERE id = ?", [req.params.id]);
+  req.flash('success', 'Kartu Keluarga diaktifkan kembali.');
+  res.redirect(`/kk/${req.params.id}`);
+}));
+
+// Hapus permanen hanya untuk KK kosong (mis. salah input)
 router.post('/:id/hapus', wrap(async (req, res) => {
+  if (await adaRiwayat(req.params.id)) {
+    req.flash('danger', 'KK ini sudah punya anggota, iuran, atau surat sehingga tidak bisa dihapus. Gunakan Arsipkan.');
+    return res.redirect(`/kk/${req.params.id}`);
+  }
   const [[kk]] = await db.query('SELECT foto_kk FROM kartu_keluarga WHERE id = ?', [req.params.id]);
   await db.query('DELETE FROM kartu_keluarga WHERE id = ?', [req.params.id]);
   if (kk) foto.hapus(kk.foto_kk);
-  req.flash('success', 'Kartu Keluarga beserta anggotanya dihapus.');
+  req.flash('success', 'Kartu Keluarga dihapus.');
   res.redirect('/kk');
 }));
 

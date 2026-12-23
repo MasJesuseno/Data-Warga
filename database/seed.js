@@ -49,7 +49,7 @@ const db = require('../config/db');
 
   // Akun warga contoh untuk KK pertama
   const hash = await bcrypt.hash('warga123', 10);
-  await db.query("INSERT INTO users (username, password_hash, nama, role, kk_id) VALUES ('budi', ?, 'Budi Santoso', 'warga', 1)", [hash]);
+  await db.query("INSERT INTO users (username, password_hash, nama, role, kk_id, wajib_ganti_password) VALUES ('budi', ?, 'Budi Santoso', 'warga', 1, 1)", [hash]);
 
   console.log('✔ Data contoh ditambahkan. Akun warga contoh → username: budi | password: warga123');
   process.exit(0);

@@ -2,11 +2,12 @@ const router = require('express').Router();
 const db = require('../config/db');
 const { wrap } = require('../middleware/auth');
 const { today, BULAN } = require('../config/helpers');
+const { daftarKK, kkAktif, kkUntukIuran } = require('../config/kk');
 
 // Rekap iuran per tahun: baris = KK, kolom = bulan
 router.get('/', wrap(async (req, res) => {
   const tahun = Number(req.query.tahun) || new Date().getFullYear();
-  const [kkList] = await db.query('SELECT id, no_kk, kepala_keluarga, alamat, no_rumah FROM kartu_keluarga ORDER BY kepala_keluarga');
+  const kkList = await kkUntukIuran(tahun);
   const [bayar] = await db.query('SELECT id, kk_id, bulan, jumlah, tanggal_bayar FROM iuran WHERE tahun = ?', [tahun]);
   const map = {};
   for (const b of bayar) (map[b.kk_id] ||= {})[b.bulan] = b;
@@ -16,7 +17,7 @@ router.get('/', wrap(async (req, res) => {
 
 router.get('/bayar', wrap(async (req, res) => {
   const tahun = Number(req.query.tahun) || new Date().getFullYear();
-  const [kkList] = await db.query('SELECT id, no_kk, kepala_keluarga FROM kartu_keluarga ORDER BY kepala_keluarga');
+  const kkList = await daftarKK();
   let sudah = [];
   if (req.query.kk_id) {
     [sudah] = await db.query('SELECT bulan FROM iuran WHERE kk_id = ? AND tahun = ?', [req.query.kk_id, tahun]);
@@ -32,11 +33,12 @@ router.get('/bayar', wrap(async (req, res) => {
 router.post('/bayar', wrap(async (req, res) => {
   const { kk_id, tahun, jumlah, tanggal_bayar, keterangan } = req.body;
   const bulan = [].concat(req.body.bulan || []).map(Number).filter((b) => b >= 1 && b <= 12);
-  if (!kk_id || !tahun || !jumlah || !tanggal_bayar || bulan.length === 0) {
-    req.flash('danger', 'Lengkapi KK, bulan, jumlah, dan tanggal bayar.');
+  if (!kk_id || !tahun || !(Number(jumlah) > 0) || !tanggal_bayar || bulan.length === 0) {
+    req.flash('danger', 'Lengkapi KK, bulan, jumlah (lebih dari 0), dan tanggal bayar.');
     return res.redirect(`/iuran/bayar?kk_id=${kk_id || ''}&tahun=${tahun || ''}`);
   }
-  const [[kk]] = await db.query('SELECT kepala_keluarga FROM kartu_keluarga WHERE id = ?', [kk_id]);
+  const kk = await kkAktif(kk_id);
+  if (!kk) { req.flash('danger', 'Kartu Keluarga tidak ditemukan atau sudah diarsipkan.'); return res.redirect(`/iuran?tahun=${Number(tahun) || ''}`); }
   const conn = await db.getConnection();
   let dicatat = 0;
   try {

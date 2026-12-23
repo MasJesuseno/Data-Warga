@@ -6,6 +6,7 @@ const { wrap } = require('../middleware/auth');
 const { getStatistik } = require('./dashboard');
 const { getKas } = require('./kas');
 const h = require('../config/helpers');
+const { kkUntukIuran } = require('../config/kk');
 
 const peng = require('../config/pengaturan');
 const kop = require('../config/kop');
@@ -48,7 +49,7 @@ async function kirimExcel(res, wb, filename) {
 router.get('/export/warga.xlsx', wrap(async (req, res) => {
   const [warga] = await db.query(`SELECT w.*, k.no_kk, k.alamat, k.no_rumah FROM warga w JOIN kartu_keluarga k ON k.id = w.kk_id
     WHERE w.status = 'Aktif' ORDER BY k.no_kk, FIELD(w.hubungan_keluarga,'Kepala Keluarga','Suami','Istri','Anak'), w.tanggal_lahir`);
-  const [kk] = await db.query(`SELECT k.*, (SELECT COUNT(*) FROM warga w WHERE w.kk_id = k.id AND w.status='Aktif') jml FROM kartu_keluarga k ORDER BY k.kepala_keluarga`);
+  const [kk] = await db.query(`SELECT k.*, (SELECT COUNT(*) FROM warga w WHERE w.kk_id = k.id AND w.status='Aktif') jml FROM kartu_keluarga k WHERE k.status = 'Aktif' ORDER BY k.kepala_keluarga`);
   const wb = new ExcelJS.Workbook();
 
   const ws = sheetDenganJudul(wb, 'Data Warga', 'DATA WARGA', [
@@ -71,7 +72,7 @@ router.get('/export/warga.xlsx', wrap(async (req, res) => {
 
 router.get('/export/iuran.xlsx', wrap(async (req, res) => {
   const tahun = Number(req.query.tahun) || new Date().getFullYear();
-  const [kk] = await db.query('SELECT id, no_kk, kepala_keluarga FROM kartu_keluarga ORDER BY kepala_keluarga');
+  const kk = await kkUntukIuran(tahun);
   const [bayar] = await db.query('SELECT kk_id, bulan, jumlah FROM iuran WHERE tahun = ?', [tahun]);
   const map = {};
   for (const b of bayar) (map[b.kk_id] ||= {})[b.bulan] = Number(b.jumlah);
@@ -153,7 +154,7 @@ function tabel(doc, headers, widths, rows, aligns = []) {
 router.get('/export/rekap.pdf', wrap(async (req, res) => {
   const stat = await getStatistik();
   const [kk] = await db.query(`SELECT k.*, (SELECT COUNT(*) FROM warga w WHERE w.kk_id=k.id AND w.status='Aktif') jml
-    FROM kartu_keluarga k ORDER BY k.kepala_keluarga`);
+    FROM kartu_keluarga k WHERE k.status = 'Aktif' ORDER BY k.kepala_keluarga`);
   const doc = pdfBaru(res, 'rekap-warga.pdf', 'REKAPITULASI DATA WARGA');
   const r = stat.ringkas;
   doc.font('Helvetica-Bold').fontSize(11).text('Ringkasan');

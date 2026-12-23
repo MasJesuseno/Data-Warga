@@ -18,8 +18,21 @@ const helpers = require('./config/helpers');
 const db = require('./config/db');
 const peng = require('./config/pengaturan');
 const { requireLogin, requireAdmin } = require('./middleware/auth');
+const aman = require('./middleware/keamanan');
+
+if (aman.rahasiaLemah(process.env.SESSION_SECRET)) {
+  console.error('\n✘ SESSION_SECRET di file .env masih kosong, terlalu pendek, atau masih contoh.');
+  console.error('  Ganti barisnya dengan ini (sudah acak), lalu ulangi npm start:\n');
+  console.error(`    SESSION_SECRET=${require('crypto').randomBytes(32).toString('hex')}\n`);
+  process.exit(1);
+}
 
 const app = express();
+app.disable('x-powered-by');
+// Isi TRUST_PROXY=1 di .env HANYA bila aplikasi dibuka lewat proxy/tunnel HTTPS (Nginx, Cloudflare Tunnel, dll.)
+if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
+app.use((req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN' }); next(); });
+app.use(aman.cekAsal);
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -33,10 +46,10 @@ app.use('/vendor/bootstrap', express.static(path.join(__dirname, 'node_modules/b
 app.use('/vendor/bootstrap-icons', express.static(path.join(__dirname, 'node_modules/bootstrap-icons/font')));
 app.use('/vendor/chartjs', express.static(path.join(__dirname, 'node_modules/chart.js/dist')));
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'rahasia-rt',
+  secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
-  cookie: { httpOnly: true, maxAge: 1000 * 60 * 60 * 8 }, // 8 jam
+  cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: 1000 * 60 * 60 * 8 }, // 8 jam
 }));
 
 // Variabel global untuk semua view + flash message sederhana
@@ -58,6 +71,15 @@ app.use((req, res, next) => {
   res.locals.KELURAHAN = res.locals.P.wilayah_singkat;
   next();
 });
+
+// Cocokkan sesi dengan database, lalu perbarui data yang dipakai view
+app.use(aman.muatAkun);
+app.use((req, res, next) => {
+  res.locals.user = req.session.user || null;
+  res.locals.wajibGantiPassword = !!req.wajibGantiPassword;
+  next();
+});
+app.use(aman.paksaGantiPassword);
 
 // Logo boleh tampil tanpa login (halaman masuk); tanda tangan TIDAK publik
 app.get('/logo', (req, res) => peng.kirimGambar(res, res.locals.P.logo));
@@ -106,6 +128,7 @@ app.use((err, req, res, next) => {
   let message = 'Terjadi kesalahan pada server.';
   if (err.code === 'ER_DUP_ENTRY') message = 'Data sudah ada (duplikat). Periksa NIK / No. KK / username.';
   if (err.code === 'ECONNREFUSED') message = 'Tidak bisa terhubung ke MySQL. Pastikan MySQL berjalan dan setelan .env benar.';
+  if (err.code === 'ER_BAD_FIELD_ERROR' || err.code === 'ER_NO_SUCH_TABLE') message = 'Struktur database belum diperbarui. Jalankan `npm run db:init`, lalu coba lagi.';
   res.status(500).render('error', { title: 'Error', message, layout: req.session.user ? 'layout' : 'layout-auth' });
 });
 

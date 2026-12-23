@@ -2,6 +2,8 @@ const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const { wrap } = require('../middleware/auth');
+const { daftarKK } = require('../config/kk');
+const { MIN_PASSWORD } = require('../config/helpers');
 
 router.get('/', wrap(async (req, res) => {
   const [rows] = await db.query(`SELECT u.id, u.username, u.nama, u.role, u.email, u.created_at, k.no_kk, k.id AS kk_id
@@ -10,7 +12,7 @@ router.get('/', wrap(async (req, res) => {
 }));
 
 router.get('/tambah', wrap(async (req, res) => {
-  const [kkList] = await db.query('SELECT id, no_kk, kepala_keluarga FROM kartu_keluarga ORDER BY kepala_keluarga');
+  const kkList = await daftarKK();
   let u = { role: req.query.kk_id ? 'warga' : 'admin', kk_id: req.query.kk_id || '' };
   if (req.query.kk_id) {
     const kk = kkList.find((k) => String(k.id) === String(req.query.kk_id));
@@ -28,18 +30,18 @@ router.post('/tambah', wrap(async (req, res) => {
   else if (!nama) error = 'Nama wajib diisi.';
   else if (!['admin', 'warga'].includes(role)) error = 'Peran tidak valid.';
   else if (role === 'warga' && !kk_id) error = 'Akun warga harus terhubung ke Kartu Keluarga.';
-  else if (!password || password.length < 6) error = 'Password minimal 6 karakter.';
+  else if (String(password || '').length < MIN_PASSWORD) error = `Password minimal ${MIN_PASSWORD} karakter.`;
   if (!error) {
     const [[ada]] = await db.query('SELECT id FROM users WHERE username = ?', [username]);
     if (ada) error = 'Username sudah dipakai.';
   }
   if (error) {
-    const [kkList] = await db.query('SELECT id, no_kk, kepala_keluarga FROM kartu_keluarga ORDER BY kepala_keluarga');
+    const kkList = await daftarKK();
     return res.render('users/form', { title: 'Tambah Akun', u: req.body, kkList, error });
   }
-  await db.query('INSERT INTO users (username, password_hash, nama, role, email, kk_id) VALUES (?, ?, ?, ?, ?, ?)',
-    [username, await bcrypt.hash(password, 10), nama, role, emailU || null, role === 'warga' ? kk_id : null]);
-  req.flash('success', `Akun "${username}" dibuat.`);
+  await db.query('INSERT INTO users (username, password_hash, nama, role, email, kk_id, wajib_ganti_password) VALUES (?, ?, ?, ?, ?, ?, 1)',
+    [username, await bcrypt.hash(String(password), 10), nama, role, emailU || null, role === 'warga' ? kk_id : null]);
+  req.flash('success', `Akun "${username}" dibuat. Pemilik akun akan diminta mengganti password saat pertama masuk.`);
   res.redirect('/users');
 }));
 
@@ -52,10 +54,11 @@ router.post('/:id/email', wrap(async (req, res) => {
 }));
 
 router.post('/:id/reset', wrap(async (req, res) => {
-  const pass = req.body.password;
-  if (!pass || pass.length < 6) { req.flash('danger', 'Password baru minimal 6 karakter.'); return res.redirect('/users'); }
-  await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [await bcrypt.hash(pass, 10), req.params.id]);
-  req.flash('success', 'Password berhasil direset.');
+  if (Number(req.params.id) === req.session.user.id) { req.flash('warning', 'Untuk akun sendiri, gunakan menu Akun saya.'); return res.redirect('/ganti-password'); }
+  const pass = String(req.body.password || '');
+  if (pass.length < MIN_PASSWORD) { req.flash('danger', `Password baru minimal ${MIN_PASSWORD} karakter.`); return res.redirect('/users'); }
+  await db.query('UPDATE users SET password_hash = ?, wajib_ganti_password = 1, versi_sesi = versi_sesi + 1 WHERE id = ?', [await bcrypt.hash(pass, 10), req.params.id]);
+  req.flash('success', 'Password direset. Pemilik akun akan diminta menggantinya saat masuk.');
   res.redirect('/users');
 }));
 

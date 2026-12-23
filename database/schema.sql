@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS kartu_keluarga (
   status_rumah ENUM('Milik Sendiri','Kontrak/Sewa','Menumpang','Lainnya') DEFAULT 'Milik Sendiri',
   foto_kk VARCHAR(100) NULL,           -- nama file foto/scan KK di folder uploads/kk
   foto_kk_diunggah TIMESTAMP NULL,
+  status ENUM('Aktif','Arsip') NOT NULL DEFAULT 'Aktif', -- Arsip = tidak ditagih & tidak tampil di pilihan, riwayat tetap ada
+  diarsipkan_pada TIMESTAMP NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -51,6 +53,8 @@ CREATE TABLE IF NOT EXISTS users (
   role ENUM('admin','warga') NOT NULL DEFAULT 'warga',
   email VARCHAR(150) NULL,             -- untuk notifikasi email
   kk_id INT NULL,
+  wajib_ganti_password TINYINT(1) NOT NULL DEFAULT 0,
+  versi_sesi INT NOT NULL DEFAULT 0,   -- dinaikkan saat password berubah agar sesi lama berakhir
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_user_kk FOREIGN KEY (kk_id) REFERENCES kartu_keluarga(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -81,7 +85,7 @@ CREATE TABLE IF NOT EXISTS iuran (
   dicatat_oleh INT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uk_iuran (kk_id, bulan, tahun),
-  CONSTRAINT fk_iuran_kk FOREIGN KEY (kk_id) REFERENCES kartu_keluarga(id) ON DELETE CASCADE,
+  CONSTRAINT fk_iuran_kk FOREIGN KEY (kk_id) REFERENCES kartu_keluarga(id) ON DELETE RESTRICT,
   CONSTRAINT fk_iuran_user FOREIGN KEY (dicatat_oleh) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -120,7 +124,7 @@ CREATE TABLE IF NOT EXISTS surat_domisili (
   tinggal_sejak DATE,
   keperluan VARCHAR(255) NOT NULL,
   email_notifikasi VARCHAR(150) NULL,  -- email warga untuk kabar persetujuan
-  status ENUM('Diajukan','Disetujui','Ditolak') NOT NULL DEFAULT 'Diajukan',
+  status ENUM('Diajukan','Disetujui','Ditolak','Dibatalkan') NOT NULL DEFAULT 'Diajukan',
   catatan VARCHAR(255),
   nomor_urut INT NULL,
   tahun SMALLINT NULL,

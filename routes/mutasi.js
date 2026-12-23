@@ -2,6 +2,7 @@ const router = require('express').Router();
 const db = require('../config/db');
 const { wrap } = require('../middleware/auth');
 const { pickWarga, validNik, today, validEmail } = require('../config/helpers');
+const { daftarKK, kkAktif } = require('../config/kk');
 
 router.get('/', wrap(async (req, res) => {
   const jenis = req.query.jenis || '';
@@ -15,7 +16,7 @@ router.get('/', wrap(async (req, res) => {
 
 // ---- Warga masuk: Lahir / Pindah Masuk (menambah warga baru) ----
 router.get('/masuk', wrap(async (req, res) => {
-  const [kkList] = await db.query('SELECT id, no_kk, kepala_keluarga, alamat, no_rumah FROM kartu_keluarga ORDER BY kepala_keluarga');
+  const kkList = await daftarKK();
   res.render('mutasi/masuk', { title: 'Mutasi Masuk (Lahir / Pindah Masuk)', kkList, w: { jenis: req.query.jenis || 'Lahir', tanggal: today(), agama: 'Islam', kewarganegaraan: 'WNI' } });
 }));
 
@@ -30,8 +31,9 @@ router.post('/masuk', wrap(async (req, res) => {
   else if (!validNik(data.nik)) error = 'NIK harus 16 digit angka.';
   else if (!data.nama || !data.jenis_kelamin || !tanggal) error = 'Nama, jenis kelamin, dan tanggal wajib diisi.';
   else if (data.email && !validEmail(data.email)) error = 'Alamat email tidak valid.';
+  else if (!(await kkAktif(kk_id))) error = 'Kartu Keluarga tidak ditemukan atau sudah diarsipkan.';
   if (error) {
-    const [kkList] = await db.query('SELECT id, no_kk, kepala_keluarga, alamat, no_rumah FROM kartu_keluarga ORDER BY kepala_keluarga');
+    const kkList = await daftarKK();
     return res.render('mutasi/masuk', { title: 'Mutasi Masuk (Lahir / Pindah Masuk)', kkList, w: { ...req.body, ...data }, error });
   }
 
