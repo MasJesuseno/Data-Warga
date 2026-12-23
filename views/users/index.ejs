@@ -1,0 +1,36 @@
+<div class="d-flex justify-content-between mb-3">
+  <p class="text-muted small mb-0">Admin = pengurus RT (akses penuh). Warga = hanya melihat & memperbarui data keluarganya sendiri.</p>
+  <a href="/users/tambah" class="btn btn-success"><i class="bi bi-person-plus"></i> Tambah Akun</a>
+</div>
+<div class="card"><div class="table-responsive">
+  <table class="table table-hover mb-0">
+    <thead class="table-light"><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Kartu Keluarga</th><th>Email</th><th>Reset Password</th><th></th></tr></thead>
+    <tbody>
+      <% rows.forEach(u => { %>
+        <tr>
+          <td><code><%= u.username %></code></td>
+          <td><%= u.nama %></td>
+          <td><span class="badge bg-<%= u.role === 'admin' ? 'success' : 'info' %>"><%= u.role %></span></td>
+          <td><%- u.kk_id ? `<a href="/kk/${u.kk_id}">${u.no_kk}</a>` : '-' %></td>
+          <td>
+            <form method="post" action="/users/<%= u.id %>/email" class="d-flex gap-1">
+              <input name="email" type="email" value="<%= u.email || '' %>" class="form-control form-control-sm" placeholder="belum ada" style="min-width:170px">
+              <button class="btn btn-sm btn-outline-secondary" title="Simpan email"><i class="bi bi-check-lg"></i></button>
+            </form>
+          </td>
+          <td>
+            <form method="post" action="/users/<%= u.id %>/reset" class="d-flex gap-1" data-confirm="Reset password akun <%= u.username %>?">
+              <input name="password" type="text" class="form-control form-control-sm" placeholder="password baru" minlength="6" required style="max-width:160px">
+              <button class="btn btn-sm btn-outline-secondary">Reset</button>
+            </form>
+          </td>
+          <td class="text-end">
+            <% if (u.id !== user.id) { %>
+              <form method="post" action="/users/<%= u.id %>/hapus" data-confirm="Hapus akun <%= u.username %>?"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div></div>

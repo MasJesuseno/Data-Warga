@@ -1,0 +1,56 @@
+<div class="card mb-3"><div class="card-body">
+  <div class="text-muted small">No. Kartu Keluarga</div>
+  <div class="fs-5 font-monospace"><%= kk.no_kk %></div>
+  <div><i class="bi bi-person"></i> <strong><%= kk.kepala_keluarga %></strong></div>
+  <div class="text-muted"><i class="bi bi-geo-alt"></i> <%= kk.alamat %> No. <%= kk.no_rumah || '-' %>, RT <%= kk.rt %>/RW <%= kk.rw %> <%= [kk.kelurahan, kk.kecamatan, kk.kota].filter(Boolean).join(', ') %></div>
+  <div class="mt-2">
+    <% if (kk.foto_kk) { %>
+      <a href="/portal/foto-kk" target="_blank" class="btn btn-sm btn-outline-success"><i class="bi bi-image"></i> Lihat foto KK</a>
+      <a href="/portal/foto-kk?unduh=1" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i> Unduh</a>
+    <% } else { %>
+      <span class="small text-muted"><i class="bi bi-image"></i> Foto KK belum diunggah pengurus RT.</span>
+    <% } %>
+  </div>
+</div></div>
+
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h6">Anggota Keluarga</h2>
+  <p class="small text-muted">Anda dapat memperbarui No. HP, email, pekerjaan, pendidikan, dan status perkawinan. Untuk perubahan NIK, nama, tanggal lahir, atau anggota baru, hubungi pengurus RT.</p>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead class="table-light"><tr><th>NIK</th><th>Nama</th><th>L/P</th><th>Tgl Lahir</th><th>Hubungan</th><th>Pendidikan</th><th>Pekerjaan</th><th>No. HP / Email</th><th></th></tr></thead>
+    <tbody>
+      <% anggota.forEach(w => { %>
+        <tr>
+          <td class="font-monospace small"><%= w.nik %></td>
+          <td><%= w.nama %></td>
+          <td><%= w.jenis_kelamin %></td>
+          <td><%= h.tanggal(w.tanggal_lahir) %></td>
+          <td><%= w.hubungan_keluarga %></td>
+          <td><%= w.pendidikan || '-' %></td>
+          <td><%= w.pekerjaan || '-' %></td>
+          <td><%= w.no_hp || '-' %><% if (w.email) { %><div class="small text-muted"><%= w.email %></div><% } %></td>
+          <td><a href="/portal/anggota/<%= w.id %>/edit" class="btn btn-sm btn-outline-success"><i class="bi bi-pencil"></i> Perbarui</a></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</div></div>
+
+<div class="card"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h6 mb-0">Status Iuran Tahun <%= tahun %></h2>
+    <div class="btn-group btn-group-sm">
+      <a href="?tahun=<%= tahun - 1 %>" class="btn btn-outline-secondary"><i class="bi bi-chevron-left"></i></a>
+      <a href="?tahun=<%= tahun + 1 %>" class="btn btn-outline-secondary"><i class="bi bi-chevron-right"></i></a>
+    </div>
+  </div>
+  <div class="row row-cols-3 row-cols-md-6 g-2">
+    <% for (let b = 1; b <= 12; b++) { const p = lunas[b]; %>
+      <div class="col"><div class="border rounded p-2 text-center <%= p ? 'bg-success-subtle border-success' : '' %>">
+        <div class="small fw-semibold"><%= h.BULAN[b].slice(0,3) %></div>
+        <div class="small"><%- p ? '<i class="bi bi-check-circle-fill text-success"></i> Lunas' : '<span class="text-muted">Belum</span>' %></div>
+      </div></div>
+    <% } %>
+  </div>
+  <p class="small text-muted mt-3 mb-0">Saldo kas RT saat ini: <b><%= h.rupiah(saldo) %></b></p>
+</div></div>

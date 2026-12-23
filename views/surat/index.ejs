@@ -1,0 +1,37 @@
+<ul class="nav nav-tabs mb-3">
+  <% [['', 'Semua'], ['Diajukan', 'Menunggu'], ['Disetujui', 'Disetujui'], ['Ditolak', 'Ditolak']].forEach(([v, l]) => { %>
+    <li class="nav-item"><a class="nav-link <%= status === v ? 'active' : '' %>" href="/surat<%= v ? '?status=' + v : '' %>"><%= l %>
+      <span class="badge rounded-pill <%= v === 'Diajukan' && hitung[v] ? 'bg-warning text-dark' : 'bg-secondary-subtle text-secondary' %>"><%= hitung[v] || 0 %></span></a></li>
+  <% }) %>
+</ul>
+<div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
+  <form class="d-flex gap-2" method="get">
+    <% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %>
+    <input name="q" value="<%= q %>" class="form-control" placeholder="Cari nama / NIK / nomor surat">
+    <button class="btn btn-outline-success"><i class="bi bi-search"></i></button>
+  </form>
+  <a href="/surat/buat" class="btn btn-success"><i class="bi bi-plus-lg"></i> Buat Surat</a>
+</div>
+<div class="card"><div class="table-responsive">
+  <table class="table table-hover mb-0 small">
+    <thead class="table-light"><tr><th>Tgl Pengajuan</th><th>Nama / NIK</th><th>Keperluan</th><th>Diajukan oleh</th><th>Status</th><th>Nomor Surat</th><th></th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr><td colspan="8" class="text-center text-muted py-4"><%= q ? 'Tidak ada surat yang cocok dengan pencarian.' : (status === 'Diajukan' ? 'Tidak ada pengajuan yang menunggu persetujuan.' : 'Belum ada surat.') %></td></tr><% } %>
+      <% rows.forEach(s => { %>
+        <tr>
+          <td><%= h.tanggal(s.created_at) %></td>
+          <td><a href="/surat/<%= s.id %>"><%= s.nama %></a><div class="font-monospace text-muted"><%= s.nik %></div></td>
+          
+          <td class="small"><%= s.keperluan %></td>
+          <td class="small"><%= s.pengaju || '-' %> <span class="text-muted">(<%= s.pengaju_role === 'admin' ? 'pengurus' : 'warga' %>)</span></td>
+          <td><%- include('../partials/surat-status', { status: s.status }) %></td>
+          <td class="small font-monospace"><%= s.nomor_surat || '-' %></td>
+          <td class="text-end text-nowrap">
+            <% if (s.status === 'Disetujui') { %><a href="/surat/<%= s.id %>/pdf" target="_blank" class="btn btn-sm btn-outline-danger"><i class="bi bi-file-earmark-pdf"></i></a><% } %>
+            <a href="/surat/<%= s.id %>" class="btn btn-sm btn-outline-secondary"><%= s.status === 'Diajukan' ? 'Periksa' : 'Detail' %></a>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div></div>

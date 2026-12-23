@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · Pendataan Warga <%= NAMA_RT %></title>
+  <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+<%
+  const menu = user && user.role === 'admin' ? [
+    ['/dashboard', 'speedometer2', 'Dashboard'],
+    ['/kk', 'house-door', 'Kartu Keluarga'],
+    ['/warga', 'people', 'Data Warga'],
+    ['/mutasi', 'arrow-left-right', 'Mutasi Warga'],
+    ['/iuran', 'cash-coin', 'Iuran Warga'],
+    ['/kas', 'journal-text', 'Buku Kas'],
+    ['/laporan', 'bar-chart', 'Laporan & Export'],
+    ['/surat', 'envelope-paper', 'Surat Domisili', suratPending],
+    ['/users', 'person-gear', 'Akun Pengguna'],
+    ['/pengaturan', 'gear', 'Pengaturan'],
+  ] : [['/portal', 'house-heart', 'Keluarga Saya'], ['/portal/surat', 'envelope-paper', 'Surat Domisili']];
+  // menu aktif = awalan path terpanjang yang cocok
+  const aktif = menu.map(m => m[0]).filter(href => path === href || path.startsWith(href + '/')).sort((a, b) => b.length - a.length)[0];
+%>
+<nav class="navbar navbar-dark bg-success d-lg-none">
+  <div class="container-fluid">
+    <span class="navbar-brand fw-semibold"><% if (P.logo) { %><img src="/logo?v=<%= encodeURIComponent(P.logo) %>" alt="" class="logo-sidebar me-1"><% } else { %><i class="bi bi-people-fill"></i><% } %> <%= NAMA_RT %></span>
+    <button class="navbar-toggler" data-bs-toggle="offcanvas" data-bs-target="#sidebar"><span class="navbar-toggler-icon"></span></button>
+  </div>
+</nav>
+<div class="d-flex">
+  <aside id="sidebar" class="offcanvas-lg offcanvas-start bg-success text-white sidebar">
+    <div class="p-3 border-bottom border-light border-opacity-25">
+      <div class="fw-bold fs-5 d-flex align-items-center gap-2">
+        <% if (P.logo) { %><img src="/logo?v=<%= encodeURIComponent(P.logo) %>" alt="Logo" class="logo-sidebar"><% } else { %><i class="bi bi-people-fill"></i><% } %>
+        Pendataan Warga</div>
+      <small class="opacity-75"><%= NAMA_RT %> · <%= KELURAHAN %></small>
+    </div>
+    <ul class="nav flex-column p-2">
+      <% menu.forEach(([href, icon, label, badge]) => { %>
+        <li class="nav-item">
+          <a class="nav-link text-white rounded <%= href === aktif ? 'active' : '' %>" href="<%= href %>"><i class="bi bi-<%= icon %> me-2"></i><%= label %><% if (badge) { %> <span class="badge rounded-pill bg-warning text-dark ms-1"><%= badge %></span><% } %></a>
+        </li>
+      <% }) %>
+    </ul>
+    <div class="mt-auto p-3 border-top border-light border-opacity-25 small">
+      <div class="mb-2"><i class="bi bi-person-circle"></i> <%= user.nama %> <span class="badge bg-light text-success"><%= user.role %></span></div>
+      <a href="/ganti-password" class="text-white-50 text-decoration-none d-block mb-1"><i class="bi bi-person-gear"></i> Akun saya (email & password)</a>
+      <form action="/logout" method="post"><button class="btn btn-sm btn-outline-light w-100"><i class="bi bi-box-arrow-right"></i> Keluar</button></form>
+    </div>
+  </aside>
+  <main class="flex-grow-1 p-3 p-md-4 main">
+    <h1 class="h4 mb-3"><%= title %></h1>
+    <%- include('partials/flash') %>
+    <%- body %>
+  </main>
+</div>
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Konfirmasi sebelum menghapus / aksi penting
+  document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', e => {
+    if (!confirm(f.dataset.confirm)) e.preventDefault();
+  }));
+</script>
+<%- defineContent('scripts') %>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<div class="card"><div class="card-body">
+<form method="post" action="<%= action %>" enctype="multipart/form-data">
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label">No. KK (16 digit) *</label>
+      <input name="no_kk" value="<%= kk.no_kk || '' %>" class="form-control" pattern="\d{16}" maxlength="16" required></div>
+    <div class="col-md-6"><label class="form-label">Nama Kepala Keluarga *</label>
+      <input name="kepala_keluarga" value="<%= kk.kepala_keluarga || '' %>" class="form-control" required></div>
+    <div class="col-md-8"><label class="form-label">Alamat (jalan/gang) *</label>
+      <input name="alamat" value="<%= kk.alamat || '' %>" class="form-control" required></div>
+    <div class="col-md-2"><label class="form-label">No. Rumah</label>
+      <input name="no_rumah" value="<%= kk.no_rumah || '' %>" class="form-control"></div>
+    <div class="col-3 col-md-1"><label class="form-label">RT *</label>
+      <input name="rt" value="<%= kk.rt || '' %>" class="form-control" maxlength="3" required></div>
+    <div class="col-3 col-md-1"><label class="form-label">RW *</label>
+      <input name="rw" value="<%= kk.rw || '' %>" class="form-control" maxlength="3" required></div>
+    <div class="col-md-3"><label class="form-label">Kelurahan/Desa</label><input name="kelurahan" value="<%= kk.kelurahan || '' %>" class="form-control"></div>
+    <div class="col-md-3"><label class="form-label">Kecamatan</label><input name="kecamatan" value="<%= kk.kecamatan || '' %>" class="form-control"></div>
+    <div class="col-md-3"><label class="form-label">Kota/Kabupaten</label><input name="kota" value="<%= kk.kota || '' %>" class="form-control"></div>
+    <div class="col-md-1"><label class="form-label">Kode Pos</label><input name="kode_pos" value="<%= kk.kode_pos || '' %>" class="form-control" maxlength="5"></div>
+    <div class="col-md-2"><label class="form-label">Status Rumah</label>
+      <select name="status_rumah" class="form-select">
+        <% h.OPSI.statusRumah.forEach(o => { %><option <%= kk.status_rumah === o ? 'selected' : '' %>><%= o %></option><% }) %>
+      </select></div>
+    <div class="col-12"><hr class="my-1"></div>
+    <div class="col-md-8">
+      <label class="form-label"><%= kk.foto_kk ? 'Ganti Foto / Scan Kartu Keluarga' : 'Foto / Scan Kartu Keluarga' %> <span class="text-muted fw-normal">(opsional)</span></label>
+      <input type="file" name="foto_kk" class="form-control" accept="image/jpeg,image/png,image/webp,application/pdf">
+      <div class="form-text">JPG, PNG, WEBP, atau PDF. Maksimal <%= FOTO_KK_MAX_MB %> MB. Pastikan seluruh isi KK terbaca jelas.</div>
+    </div>
+    <% if (kk.foto_kk) { %>
+    <div class="col-md-4">
+      <div class="small text-muted mb-1">Foto saat ini</div>
+      <a href="/kk/<%= kk.id %>/foto" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-image"></i> Lihat foto KK</a>
+    </div>
+    <% } %>
+  </div>
+  <div class="mt-4">
+    <button class="btn btn-success"><i class="bi bi-save"></i> Simpan</button>
+    <a href="<%= kk.id ? '/kk/' + kk.id : '/kk' %>" class="btn btn-light">Batal</a>
+  </div>
+</form>
+</div></div>

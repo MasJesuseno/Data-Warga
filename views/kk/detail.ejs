@@ -1,0 +1,98 @@
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between gap-2">
+    <div>
+      <div class="text-muted small">No. KK</div>
+      <div class="fs-5 font-monospace"><%= kk.no_kk %></div>
+      <div><i class="bi bi-person"></i> <strong><%= kk.kepala_keluarga %></strong></div>
+      <div class="text-muted"><i class="bi bi-geo-alt"></i> <%= kk.alamat %> No. <%= kk.no_rumah || '-' %>, RT <%= kk.rt %>/RW <%= kk.rw %>
+        <%= [kk.kelurahan, kk.kecamatan, kk.kota].filter(Boolean).join(', ') %> · <%= kk.status_rumah %></div>
+    </div>
+    <div class="d-flex gap-2 align-items-start">
+      <a href="/kk/<%= kk.id %>/edit" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil"></i> Edit KK</a>
+      <form method="post" action="/kk/<%= kk.id %>/hapus" data-confirm="Hapus KK ini beserta SEMUA anggota, iuran, dan akunnya?">
+        <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> Hapus</button></form>
+    </div>
+  </div>
+</div></div>
+
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h6">Foto / Scan Kartu Keluarga</h2>
+  <div class="row g-3 align-items-center">
+    <div class="col-md-5">
+      <% if (kk.foto_kk) { %>
+        <a href="/kk/<%= kk.id %>/foto" target="_blank" class="d-block foto-kk-thumb" title="Klik untuk memperbesar">
+          <% if (h.isPdf(kk.foto_kk)) { %>
+            <div class="d-flex align-items-center justify-content-center gap-2 text-danger"><i class="bi bi-file-earmark-pdf" style="font-size:2.5rem"></i> <span>Scan KK (PDF) — klik untuk membuka</span></div>
+          <% } else { %>
+            <img src="/kk/<%= kk.id %>/foto?v=<%= encodeURIComponent(kk.foto_kk) %>" alt="Foto Kartu Keluarga <%= kk.no_kk %>">
+          <% } %>
+        </a>
+        <div class="small text-muted mt-1">Diunggah <%= h.tanggal(kk.foto_kk_diunggah) %></div>
+      <% } else { %>
+        <div class="foto-kk-thumb d-flex align-items-center justify-content-center text-muted"><div class="text-center"><i class="bi bi-image" style="font-size:2.5rem"></i><div class="small">Belum ada foto KK</div></div></div>
+      <% } %>
+    </div>
+    <div class="col-md-7">
+      <form method="post" action="/kk/<%= kk.id %>/foto" enctype="multipart/form-data" class="mb-2">
+        <label class="form-label"><%= kk.foto_kk ? 'Ganti foto' : 'Unggah foto' %> (JPG, PNG, WEBP, atau PDF, maks. <%= FOTO_KK_MAX_MB %> MB)</label>
+        <div class="input-group">
+          <input type="file" name="foto_kk" class="form-control" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+          <button class="btn btn-success"><i class="bi bi-upload"></i> Unggah</button>
+        </div>
+      </form>
+      <% if (kk.foto_kk) { %>
+        <div class="d-flex gap-2">
+          <a href="/kk/<%= kk.id %>/foto" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrows-fullscreen"></i> Lihat</a>
+          <a href="/kk/<%= kk.id %>/foto?unduh=1" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i> Unduh</a>
+          <form method="post" action="/kk/<%= kk.id %>/foto/hapus" data-confirm="Hapus foto Kartu Keluarga ini?">
+            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Hapus foto</button></form>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div></div>
+
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex justify-content-between mb-2">
+    <h2 class="h6 mb-0">Anggota Keluarga</h2>
+    <a href="/warga/tambah?kk_id=<%= kk.id %>" class="btn btn-success btn-sm"><i class="bi bi-person-plus"></i> Tambah anggota</a>
+  </div>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead class="table-light"><tr><th>NIK</th><th>Nama</th><th>L/P</th><th>Tgl Lahir (Umur)</th><th>Hubungan</th><th>Pekerjaan</th><th>Email</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      <% if (!anggota.length) { %><tr><td colspan="9" class="text-center text-muted">Belum ada anggota.</td></tr><% } %>
+      <% anggota.forEach(w => { %>
+        <tr class="<%= w.status !== 'Aktif' ? 'text-muted' : '' %>">
+          <td class="font-monospace small"><%= w.nik %></td>
+          <td><%= w.nama %></td>
+          <td><%= w.jenis_kelamin %></td>
+          <td><%= h.tanggal(w.tanggal_lahir) %> (<%= h.umur(w.tanggal_lahir) %>)</td>
+          <td><%= w.hubungan_keluarga %></td>
+          <td><%= w.pekerjaan || '-' %></td>
+          <td class="small"><%= w.email || '-' %></td>
+          <td><span class="badge bg-<%= w.status === 'Aktif' ? 'success' : 'secondary' %>"><%= w.status %></span></td>
+          <td class="text-end text-nowrap">
+            <a href="/warga/<%= w.id %>/edit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+            <% if (w.status === 'Aktif') { %><a href="/surat/buat?warga_id=<%= w.id %>" class="btn btn-sm btn-outline-success" title="Buat surat domisili"><i class="bi bi-envelope-paper"></i></a>
+            <a href="/mutasi/keluar?warga_id=<%= w.id %>" class="btn btn-sm btn-outline-warning" title="Catat pindah/meninggal"><i class="bi bi-box-arrow-right"></i></a><% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</div></div>
+
+<div class="row g-3">
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <div class="d-flex justify-content-between mb-2"><h2 class="h6 mb-0">Akun Login Warga</h2>
+      <a href="/users/tambah?kk_id=<%= kk.id %>" class="btn btn-outline-success btn-sm"><i class="bi bi-key"></i> Buat akun</a></div>
+    <% if (!akun.length) { %><p class="text-muted small mb-0">Keluarga ini belum punya akun untuk login.</p><% } %>
+    <% akun.forEach(a => { %><div><i class="bi bi-person-badge"></i> <%= a.nama %> — <code><%= a.username %></code></div><% }) %>
+  </div></div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <div class="d-flex justify-content-between mb-2"><h2 class="h6 mb-0">Iuran Terakhir</h2>
+      <a href="/iuran/bayar?kk_id=<%= kk.id %>" class="btn btn-outline-success btn-sm"><i class="bi bi-cash"></i> Catat bayar</a></div>
+    <% if (!iuran.length) { %><p class="text-muted small mb-0">Belum ada pembayaran.</p><% } %>
+    <% iuran.forEach(i => { %><div class="small"><%= h.BULAN[i.bulan] %> <%= i.tahun %> — <%= h.rupiah(i.jumlah) %> <span class="text-muted">(dibayar <%= h.tanggal(i.tanggal_bayar) %>)</span></div><% }) %>
+  </div></div></div>
+</div>

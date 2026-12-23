@@ -1,0 +1,30 @@
+<div class="card" style="max-width:640px"><div class="card-body">
+<form method="post" action="/users/tambah">
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label">Peran *</label>
+      <select name="role" class="form-select" id="role">
+        <option value="warga" <%= u.role==='warga'?'selected':'' %>>Warga</option>
+        <option value="admin" <%= u.role==='admin'?'selected':'' %>>Admin / Pengurus</option>
+      </select></div>
+    <div class="col-md-6" id="kkWrap"><label class="form-label">Kartu Keluarga (untuk warga)</label>
+      <select name="kk_id" class="form-select">
+        <option value="">- pilih KK -</option>
+        <% kkList.forEach(k => { %><option value="<%= k.id %>" <%= String(u.kk_id)===String(k.id)?'selected':'' %>><%= k.kepala_keluarga %> — <%= k.no_kk %></option><% }) %>
+      </select></div>
+    <div class="col-md-6"><label class="form-label">Nama *</label><input name="nama" value="<%= u.nama || '' %>" class="form-control" required></div>
+    <div class="col-md-6"><label class="form-label">Username *</label><input name="username" value="<%= u.username || '' %>" class="form-control" required>
+      <div class="form-text">Untuk warga bisa memakai No. KK.</div></div>
+    <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" value="<%= u.email || '' %>" class="form-control">
+      <div class="form-text">Untuk notifikasi (admin: pengajuan surat baru; warga: surat disetujui/ditolak).</div></div>
+    <div class="col-md-6"><label class="form-label">Password awal * (min. 6)</label><input name="password" type="text" class="form-control" minlength="6" required>
+      <div class="form-text">Sampaikan ke warga & minta diganti setelah login.</div></div>
+  </div>
+  <div class="mt-4"><button class="btn btn-success"><i class="bi bi-save"></i> Buat Akun</button> <a href="/users" class="btn btn-light">Batal</a></div>
+</form>
+</div></div>
+<%- contentFor('scripts') %>
+<script>
+  const role = document.getElementById('role'), wrap = document.getElementById('kkWrap');
+  const toggle = () => wrap.style.display = role.value === 'warga' ? '' : 'none';
+  role.addEventListener('change', toggle); toggle();
+</script>

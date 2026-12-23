@@ -1,0 +1,25 @@
+<div class="card" style="max-width:760px"><div class="card-body">
+<p class="text-muted small">Data diri (NIK, nama, tempat/tanggal lahir, pekerjaan) diambil dari data keluarga Anda yang tercatat di RT. Jika ada yang salah, perbarui dulu di menu <a href="/portal">Keluarga Saya</a> atau hubungi pengurus.</p>
+<form method="post" action="/portal/surat/ajukan">
+  <div class="row g-3">
+    <div class="col-12"><label class="form-label">Surat untuk *</label>
+      <select name="warga_id" class="form-select" required id="pilihWarga">
+        <option value="">- pilih anggota keluarga -</option>
+        <% anggota.forEach(w => { %><option value="<%= w.id %>" data-email="<%= w.email || '' %>" <%= String(s.warga_id) === String(w.id) ? 'selected' : '' %>><%= w.nama %> — NIK <%= w.nik %></option><% }) %>
+      </select></div>
+    <%- include('../partials/surat-fields', { s }) %>
+    <div class="col-md-7"><label class="form-label">Email untuk kabar persetujuan</label>
+      <input type="email" name="email_notifikasi" id="emailNotif" value="<%= s.email_notifikasi || '' %>" class="form-control" placeholder="mis. nama@gmail.com">
+      <div class="form-text">Terisi otomatis dari data warga bila sudah ada. Jika diisi, Anda akan menerima email saat surat disetujui (beserta file PDF-nya) atau ditolak.</div></div>
+  </div>
+  <div class="mt-4"><button class="btn btn-success"><i class="bi bi-send"></i> Kirim Pengajuan</button> <a href="/portal/surat" class="btn btn-light">Batal</a></div>
+</form>
+</div></div>
+
+<%- contentFor('scripts') %>
+<script>
+  // Isi email otomatis dari data warga yang dipilih (bila kolom email masih kosong / belum diubah manual)
+  const pilih = document.getElementById('pilihWarga'), em = document.getElementById('emailNotif');
+  let manual = false; em.addEventListener('input', () => { manual = true; });
+  pilih.addEventListener('change', () => { const e = pilih.selectedOptions[0]?.dataset.email; if (e && (!manual || !em.value)) { em.value = e; manual = false; } });
+</script>

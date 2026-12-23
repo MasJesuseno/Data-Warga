@@ -1,0 +1,5 @@
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><a class="nav-link <%= aktifTab === 'umum' ? 'active' : '' %>" href="/pengaturan"><i class="bi bi-sliders"></i> Umum, Logo & TTD</a></li>
+  <li class="nav-item"><a class="nav-link <%= aktifTab === 'email' ? 'active' : '' %>" href="/pengaturan/email"><i class="bi bi-envelope-at"></i> Email SMTP
+    <% if (P.smtp_aktif === '1') { %><span class="badge bg-success-subtle text-success ms-1">aktif</span><% } %></a></li>
+</ul>

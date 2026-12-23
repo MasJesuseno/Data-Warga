@@ -1,0 +1,27 @@
+<div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
+  <form class="d-flex gap-2" method="get">
+    <input name="q" value="<%= q %>" class="form-control" placeholder="Cari No. KK / nama / alamat">
+    <button class="btn btn-outline-success"><i class="bi bi-search"></i></button>
+  </form>
+  <a href="/kk/tambah" class="btn btn-success"><i class="bi bi-plus-lg"></i> Tambah KK</a>
+</div>
+<div class="card"><div class="table-responsive">
+  <table class="table table-hover mb-0">
+    <thead class="table-light"><tr><th>#</th><th>No. KK</th><th>Kepala Keluarga</th><th>Alamat</th><th>RT/RW</th><th>Anggota</th><th></th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr><td colspan="7" class="text-center text-muted py-4">Belum ada data.</td></tr><% } %>
+      <% rows.forEach((k, i) => { %>
+        <tr>
+          <td><%= i + 1 %></td>
+          <td class="font-monospace"><%= k.no_kk %></td>
+          <td><a href="/kk/<%= k.id %>"><%= k.kepala_keluarga %></a>
+            <% if (k.foto_kk) { %><i class="bi bi-image text-success ms-1" title="Foto KK sudah diunggah"></i><% } else { %><i class="bi bi-image text-body-tertiary ms-1" title="Belum ada foto KK"></i><% } %></td>
+          <td><%= k.alamat %> No. <%= k.no_rumah || '-' %></td>
+          <td><%= k.rt %>/<%= k.rw %></td>
+          <td><span class="badge bg-success-subtle text-success"><%= k.jumlah_anggota %> orang</span></td>
+          <td class="text-end"><a href="/kk/<%= k.id %>" class="btn btn-sm btn-outline-secondary">Detail</a></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div></div>

@@ -1,0 +1,7 @@
+<% if (flash) { %>
+  <div class="alert alert-<%= flash.type %> alert-dismissible fade show"><%= flash.msg %>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+<% } %>
+<% if (typeof error !== 'undefined' && error) { %>
+  <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> <%= error %></div>
+<% } %>

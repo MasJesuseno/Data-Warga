@@ -1,0 +1,27 @@
+<div class="card"><div class="card-body">
+<form method="post" action="<%= action %>">
+  <div class="row g-3">
+    <div class="col-md-8"><label class="form-label">Kartu Keluarga *</label>
+      <select name="kk_id" class="form-select" required>
+        <option value="">- pilih KK -</option>
+        <% kkList.forEach(k => { %><option value="<%= k.id %>" <%= String(w.kk_id)===String(k.id)?'selected':'' %>><%= k.kepala_keluarga %> — <%= k.no_kk %> (<%= k.alamat %> <%= k.no_rumah||'' %>)</option><% }) %>
+      </select></div>
+    <% if (w.id) { %>
+    <div class="col-md-4"><label class="form-label">Status</label>
+      <select name="status" class="form-select"><% ['Aktif','Pindah','Meninggal'].forEach(o => { %><option <%= w.status===o?'selected':'' %>><%= o %></option><% }) %></select></div>
+    <% } %>
+    <%- include('../partials/warga-fields', { w }) %>
+  </div>
+  <div class="mt-4 d-flex justify-content-between">
+    <div>
+      <button class="btn btn-success"><i class="bi bi-save"></i> Simpan</button>
+      <a href="<%= w.kk_id ? '/kk/' + w.kk_id : '/warga' %>" class="btn btn-light">Batal</a>
+    </div>
+  </div>
+</form>
+<% if (w.id) { %>
+  <form method="post" action="/warga/<%= w.id %>/hapus" class="mt-3 text-end" data-confirm="Hapus permanen data warga ini? Untuk pindah/meninggal gunakan menu Mutasi.">
+    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Hapus data</button>
+  </form>
+<% } %>
+</div></div>

@@ -1,0 +1,15 @@
+<div class="card" style="max-width:640px"><div class="card-body">
+<form method="post" action="<%= action %>">
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label">Jenis *</label>
+      <select name="jenis" class="form-select"><option <%= k.jenis==='Masuk'?'selected':'' %>>Masuk</option><option <%= k.jenis==='Keluar'?'selected':'' %>>Keluar</option></select></div>
+    <div class="col-md-6"><label class="form-label">Tanggal *</label><input type="date" name="tanggal" value="<%= k.tanggal %>" class="form-control" required></div>
+    <div class="col-md-6"><label class="form-label">Kategori *</label>
+      <input name="kategori" value="<%= k.kategori || '' %>" class="form-control" list="kategori" required>
+      <datalist id="kategori"><% h.OPSI.kategoriKas.forEach(o => { %><option value="<%= o %>"><% }) %></datalist></div>
+    <div class="col-md-6"><label class="form-label">Jumlah (Rp) *</label><input type="number" name="jumlah" min="1" value="<%= k.jumlah ? Number(k.jumlah) : '' %>" class="form-control" required></div>
+    <div class="col-12"><label class="form-label">Keterangan</label><input name="keterangan" value="<%= k.keterangan || '' %>" class="form-control"></div>
+  </div>
+  <div class="mt-4"><button class="btn btn-success"><i class="bi bi-save"></i> Simpan</button> <a href="/kas" class="btn btn-light">Batal</a></div>
+</form>
+</div></div>

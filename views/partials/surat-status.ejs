@@ -1,0 +1,1 @@
+<% const warna = { Diajukan: 'warning text-dark', Disetujui: 'success', Ditolak: 'danger' }[status] || 'secondary'; %><span class="badge bg-<%= warna %>"><%= status === 'Diajukan' ? 'Menunggu' : status %></span>

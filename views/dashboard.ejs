@@ -1,0 +1,65 @@
+<% const r = stat.ringkas; %>
+<% if (suratPending) { %>
+  <div class="alert alert-warning d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-envelope-paper"></i> Ada <b><%= suratPending %></b> pengajuan Surat Keterangan Domisili yang menunggu persetujuan.</span>
+    <a href="/surat" class="btn btn-sm btn-warning">Periksa</a>
+  </div>
+<% } %>
+<div class="row g-3 mb-3">
+  <% [
+    ['Kartu Keluarga', r.total_kk, 'house-door', 'success', '/kk'],
+    ['Warga Aktif', r.total_warga, 'people', 'primary', '/warga'],
+    ['Laki-laki / Perempuan', (r.laki||0) + ' / ' + (r.perempuan||0), 'gender-ambiguous', 'info', '/warga'],
+    ['Saldo Kas', h.rupiah(saldo), 'wallet2', 'warning', '/kas'],
+  ].forEach(([label, val, icon, color, href]) => { %>
+  <div class="col-6 col-xl-3">
+    <a href="<%= href %>" class="text-decoration-none">
+      <div class="card stat-card border-start border-4 border-<%= color %> h-100"><div class="card-body d-flex justify-content-between align-items-center">
+        <div><div class="text-muted small"><%= label %></div><div class="fs-4 fw-bold text-dark"><%= val %></div></div>
+        <i class="bi bi-<%= icon %> icon text-<%= color %>"></i>
+      </div></div>
+    </a>
+  </div>
+  <% }) %>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6">Warga per Kelompok Usia</h2>
+      <div class="chart-box"><canvas id="chartUsia"></canvas></div>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6">Iuran <%= h.BULAN[bulanIni] %> <%= tahunIni %></h2>
+      <% const pct = iuranBulanIni.total ? Math.round(iuranBulanIni.lunas / iuranBulanIni.total * 100) : 0; %>
+      <div class="d-flex justify-content-between small mb-1"><span><%= iuranBulanIni.lunas %> dari <%= iuranBulanIni.total %> KK sudah bayar</span><span><%= pct %>%</span></div>
+      <div class="progress"><div class="progress-bar bg-success" style="width: <%= pct %>%"></div></div>
+      <a href="/iuran/bayar" class="btn btn-sm btn-outline-success mt-3"><i class="bi bi-plus"></i> Catat pembayaran</a>
+    </div></div>
+    <div class="card"><div class="card-body">
+      <div class="d-flex justify-content-between"><h2 class="h6">Mutasi Terbaru</h2><a href="/mutasi" class="small">Lihat semua</a></div>
+      <% if (!mutasi.length) { %><p class="text-muted small mb-0">Belum ada mutasi.</p><% } %>
+      <ul class="list-group list-group-flush">
+        <% mutasi.forEach(m => { %>
+          <li class="list-group-item px-0 d-flex justify-content-between small">
+            <span><span class="badge bg-<%= ['Lahir','Pindah Masuk'].includes(m.jenis) ? 'success' : 'secondary' %>"><%= m.jenis %></span> <%= m.nama %></span>
+            <span class="text-muted"><%= h.tanggal(m.tanggal) %></span>
+          </li>
+        <% }) %>
+      </ul>
+    </div></div>
+  </div>
+</div>
+
+<%- contentFor('scripts') %>
+<script src="/vendor/chartjs/chart.umd.js"></script>
+<script>
+  const usia = <%- JSON.stringify(stat.usia) %>;
+  new Chart(document.getElementById('chartUsia'), {
+    type: 'bar',
+    data: { labels: usia.map(u => u.kelompok), datasets: [{ label: 'Jumlah warga', data: usia.map(u => u.jumlah), backgroundColor: '#198754' }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+  });
+</script>

@@ -1,0 +1,24 @@
+<div class="card" style="max-width:720px"><div class="card-body">
+<p class="text-muted small">Data warga tidak dihapus — statusnya berubah menjadi <b>Pindah</b> atau <b>Meninggal</b> sehingga riwayat tetap tersimpan.</p>
+<form method="post" action="/mutasi/keluar">
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label">Jenis Mutasi *</label>
+      <select name="jenis" class="form-select">
+        <option <%= m.jenis==='Pindah Keluar'?'selected':'' %>>Pindah Keluar</option>
+        <option <%= m.jenis==='Meninggal'?'selected':'' %>>Meninggal</option>
+      </select></div>
+    <div class="col-md-6"><label class="form-label">Tanggal *</label><input type="date" name="tanggal" value="<%= m.tanggal %>" class="form-control" required></div>
+    <div class="col-12"><label class="form-label">Warga *</label>
+      <select name="warga_id" class="form-select" required>
+        <option value="">- pilih warga -</option>
+        <% wargaList.forEach(w => { %><option value="<%= w.id %>" <%= String(m.warga_id)===String(w.id)?'selected':'' %>><%= w.nama %> — NIK <%= w.nik %></option><% }) %>
+      </select></div>
+    <div class="col-12"><label class="form-label">Alamat tujuan / Tempat meninggal</label><input name="asal_tujuan" class="form-control"></div>
+    <div class="col-12"><label class="form-label">Keterangan</label><textarea name="keterangan" class="form-control" rows="2"></textarea></div>
+  </div>
+  <div class="mt-4">
+    <button class="btn btn-warning"><i class="bi bi-save"></i> Simpan Mutasi</button>
+    <a href="/mutasi" class="btn btn-light">Batal</a>
+  </div>
+</form>
+</div></div>

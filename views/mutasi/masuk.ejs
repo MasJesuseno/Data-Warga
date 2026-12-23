@@ -1,0 +1,27 @@
+<div class="card"><div class="card-body">
+<p class="text-muted small">Warga baru (bayi lahir atau pendatang) akan langsung ditambahkan ke Kartu Keluarga yang dipilih. Jika pendatang membawa KK baru, <a href="/kk/tambah">buat KK-nya dulu</a>.</p>
+<form method="post" action="/mutasi/masuk">
+  <div class="row g-3">
+    <div class="col-md-3"><label class="form-label">Jenis Mutasi *</label>
+      <select name="jenis" class="form-select" id="jenis">
+        <option <%= w.jenis==='Lahir'?'selected':'' %>>Lahir</option>
+        <option <%= w.jenis==='Pindah Masuk'?'selected':'' %>>Pindah Masuk</option>
+      </select></div>
+    <div class="col-md-3"><label class="form-label">Tanggal Peristiwa *</label><input type="date" name="tanggal" value="<%= w.tanggal || '' %>" class="form-control" required></div>
+    <div class="col-md-6"><label class="form-label">Masuk ke Kartu Keluarga *</label>
+      <select name="kk_id" class="form-select" required>
+        <option value="">- pilih KK -</option>
+        <% kkList.forEach(k => { %><option value="<%= k.id %>" <%= String(w.kk_id)===String(k.id)?'selected':'' %>><%= k.kepala_keluarga %> — <%= k.no_kk %></option><% }) %>
+      </select></div>
+    <div class="col-12"><hr class="my-1"><span class="small text-muted">Data diri</span></div>
+    <%- include('../partials/warga-fields', { w }) %>
+    <div class="col-12"><hr class="my-1"></div>
+    <div class="col-md-6"><label class="form-label" id="lblAsal">Tempat lahir / Asal daerah</label><input name="asal_tujuan" value="<%= w.asal_tujuan || '' %>" class="form-control" placeholder="mis. RS Harapan / Kota Bandung"></div>
+    <div class="col-md-6"><label class="form-label">Keterangan</label><input name="keterangan" value="<%= w.keterangan || '' %>" class="form-control"></div>
+  </div>
+  <div class="mt-4">
+    <button class="btn btn-success"><i class="bi bi-save"></i> Simpan Mutasi</button>
+    <a href="/mutasi" class="btn btn-light">Batal</a>
+  </div>
+</form>
+</div></div>

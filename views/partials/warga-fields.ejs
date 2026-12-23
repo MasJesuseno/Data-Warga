@@ -1,0 +1,28 @@
+<%# Field data diri warga — dipakai di form warga & mutasi masuk %>
+<div class="col-md-4"><label class="form-label">NIK (16 digit) *</label>
+  <input name="nik" value="<%= w.nik || '' %>" class="form-control" pattern="\d{16}" maxlength="16" required></div>
+<div class="col-md-5"><label class="form-label">Nama Lengkap *</label>
+  <input name="nama" value="<%= w.nama || '' %>" class="form-control" required></div>
+<div class="col-md-3"><label class="form-label">Jenis Kelamin *</label>
+  <select name="jenis_kelamin" class="form-select" required>
+    <option value="">- pilih -</option>
+    <option value="L" <%= w.jenis_kelamin==='L'?'selected':'' %>>Laki-laki</option>
+    <option value="P" <%= w.jenis_kelamin==='P'?'selected':'' %>>Perempuan</option>
+  </select></div>
+<div class="col-md-4"><label class="form-label">Tempat Lahir</label><input name="tempat_lahir" value="<%= w.tempat_lahir || '' %>" class="form-control"></div>
+<div class="col-md-4"><label class="form-label">Tanggal Lahir</label><input type="date" name="tanggal_lahir" value="<%= w.tanggal_lahir || '' %>" class="form-control"></div>
+<div class="col-md-4"><label class="form-label">Agama</label>
+  <select name="agama" class="form-select"><% h.OPSI.agama.forEach(o => { %><option <%= w.agama===o?'selected':'' %>><%= o %></option><% }) %></select></div>
+<div class="col-md-4"><label class="form-label">Hubungan dalam Keluarga</label>
+  <select name="hubungan_keluarga" class="form-select"><% h.OPSI.hubungan.forEach(o => { %><option <%= (w.hubungan_keluarga||'Anak')===o?'selected':'' %>><%= o %></option><% }) %></select></div>
+<div class="col-md-4"><label class="form-label">Status Perkawinan</label>
+  <select name="status_perkawinan" class="form-select"><% h.OPSI.perkawinan.forEach(o => { %><option <%= w.status_perkawinan===o?'selected':'' %>><%= o %></option><% }) %></select></div>
+<div class="col-md-4"><label class="form-label">Pendidikan Terakhir</label>
+  <select name="pendidikan" class="form-select"><option value="">-</option><% h.OPSI.pendidikan.forEach(o => { %><option <%= w.pendidikan===o?'selected':'' %>><%= o %></option><% }) %></select></div>
+<div class="col-md-4"><label class="form-label">Pekerjaan</label><input name="pekerjaan" value="<%= w.pekerjaan || '' %>" class="form-control" list="daftar-pekerjaan">
+  <datalist id="daftar-pekerjaan"><% ['Belum Bekerja','Pelajar','Mahasiswa','Ibu Rumah Tangga','Karyawan Swasta','PNS','TNI/Polri','Wiraswasta','Buruh','Petani','Pedagang','Guru','Pensiunan'].forEach(p => { %><option value="<%= p %>"><% }) %></datalist></div>
+<div class="col-md-4"><label class="form-label">Kewarganegaraan</label>
+  <select name="kewarganegaraan" class="form-select"><option <%= w.kewarganegaraan==='WNI'?'selected':'' %>>WNI</option><option <%= w.kewarganegaraan==='WNA'?'selected':'' %>>WNA</option></select></div>
+<div class="col-md-4"><label class="form-label">Email</label><input type="email" name="email" value="<%= w.email || '' %>" class="form-control" placeholder="untuk notifikasi surat">
+  </div>
+<div class="col-md-4"><label class="form-label">No. HP</label><input name="no_hp" value="<%= w.no_hp || '' %>" class="form-control"></div>

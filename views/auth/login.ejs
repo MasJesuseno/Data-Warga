@@ -1,0 +1,26 @@
+<div class="row justify-content-center">
+  <div class="col-sm-9 col-md-6 col-lg-4">
+    <div class="card shadow border-0">
+      <div class="card-body p-4">
+        <div class="text-center mb-4">
+          <% if (P.logo) { %><img src="/logo?v=<%= encodeURIComponent(P.logo) %>" alt="Logo" style="max-height:90px;max-width:160px" class="mb-2"><% } else { %><i class="bi bi-people-fill text-success" style="font-size:3rem"></i><% } %>
+          <h1 class="h4 mb-0">Pendataan Warga</h1>
+          <div class="text-muted"><%= NAMA_RT %> · <%= KELURAHAN %></div>
+        </div>
+        <%- include('../partials/flash') %>
+        <form method="post" action="/login">
+          <div class="mb-3">
+            <label class="form-label">Username</label>
+            <input name="username" class="form-control" required autofocus>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Password</label>
+            <input name="password" type="password" class="form-control" required>
+          </div>
+          <button class="btn btn-success w-100"><i class="bi bi-box-arrow-in-right"></i> Masuk</button>
+        </form>
+        <p class="text-muted small text-center mt-3 mb-0">Warga yang belum punya akun dapat menghubungi pengurus RT.</p>
+      </div>
+    </div>
+  </div>
+</div>

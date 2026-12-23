@@ -1,0 +1,143 @@
+<%- include('../partials/pengaturan-tab', { aktifTab: 'email' }) %>
+
+<% if (typeof hasilTes !== 'undefined' && hasilTes) { %>
+  <div class="alert alert-<%= hasilTes.ok ? 'success' : 'danger' %>"><i class="bi bi-<%= hasilTes.ok ? 'check-circle' : 'x-circle' %>"></i> <%= hasilTes.pesan %>
+    <% if (hasilTes.ok) { %><div class="small mt-1">Pengaturan di bawah <b>belum disimpan</b> — klik <b>Simpan</b> bila sudah sesuai.</div><% } %></div>
+<% } %>
+<% if (passRusak) { %>
+  <div class="alert alert-warning"><i class="bi bi-exclamation-triangle"></i> Password SMTP tersimpan tidak bisa dibaca (kemungkinan <code>SESSION_SECRET</code> di <code>.env</code> diganti). Silakan isi ulang password lalu simpan.</div>
+<% } %>
+
+<form method="post" action="/pengaturan/email" autocomplete="off">
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 mb-0"><i class="bi bi-hdd-network"></i> Server SMTP</h2>
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" role="switch" name="smtp_aktif" value="1" id="aktif" <%= v.smtp_aktif === '1' ? 'checked' : '' %>>
+          <label class="form-check-label" for="aktif">Aktifkan pengiriman email</label>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-8"><label class="form-label">Host SMTP *</label>
+          <input name="smtp_host" value="<%= v.smtp_host %>" class="form-control" placeholder="mis. smtp.namadomain.com" spellcheck="false">
+          <div class="form-text">Salin persis dari dashboard SMTP Sumopod Anda.</div></div>
+        <div class="col-md-4"><label class="form-label">Port *</label>
+          <input name="smtp_port" value="<%= v.smtp_port %>" class="form-control" inputmode="numeric" id="port"></div>
+        <div class="col-12"><label class="form-label">Keamanan koneksi</label>
+          <div class="d-flex flex-wrap gap-3">
+            <% [['starttls', 'STARTTLS (port 587)', 587], ['ssl', 'SSL/TLS (port 465)', 465], ['none', 'Tanpa enkripsi (port 25/2525)', 2525]].forEach(([val, label, port]) => { %>
+              <div class="form-check"><input class="form-check-input" type="radio" name="smtp_keamanan" value="<%= val %>" id="k-<%= val %>" data-port="<%= port %>" <%= v.smtp_keamanan === val ? 'checked' : '' %>>
+                <label class="form-check-label" for="k-<%= val %>"><%= label %></label></div>
+            <% }) %>
+          </div>
+          <div class="form-text">Pilih sesuai yang tertera di dashboard penyedia SMTP. Port ikut terisi otomatis saat memilih.</div></div>
+        <div class="col-md-6"><label class="form-label">Username SMTP</label>
+          <input name="smtp_user" value="<%= v.smtp_user %>" class="form-control" autocomplete="off" spellcheck="false"></div>
+        <div class="col-md-6"><label class="form-label">Password SMTP</label>
+          <div class="input-group">
+            <input type="password" name="smtp_pass" class="form-control" autocomplete="new-password" id="pass"
+              value="<%= typeof passKetik !== 'undefined' ? passKetik : '' %>"
+              placeholder="<%= adaPass && !passRusak ? '•••••• tersimpan (kosongkan = tetap)' : '' %>">
+            <button type="button" class="btn btn-outline-secondary" id="lihatPass" title="Tampilkan"><i class="bi bi-eye"></i></button>
+          </div>
+          <% if (adaPass) { %><div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="smtp_pass_hapus" value="1" id="hapusPass"><label class="form-check-label small" for="hapusPass">Hapus password tersimpan</label></div><% } %>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 mb-3"><i class="bi bi-person-lines-fill"></i> Pengirim</h2>
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Nama pengirim</label>
+          <input name="smtp_from_nama" value="<%= v.smtp_from_nama %>" class="form-control" placeholder="<%= 'Pengurus ' + P.nama_rt %>"></div>
+        <div class="col-md-6"><label class="form-label">Email pengirim *</label>
+          <input type="email" name="smtp_from_email" value="<%= v.smtp_from_email %>" class="form-control" placeholder="mis. rt003@namadomain.com">
+          <div class="form-text">Gunakan alamat/domain yang sudah diverifikasi di penyedia SMTP.</div></div>
+        <div class="col-md-6"><label class="form-label">Balas ke (reply-to)</label>
+          <input type="email" name="smtp_reply_to" value="<%= v.smtp_reply_to %>" class="form-control" placeholder="opsional, mis. email ketua RT"></div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 mb-3"><i class="bi bi-send-check"></i> Tes Pengaturan</h2>
+      <label class="form-label">Kirim email uji ke</label>
+      <input type="email" name="tujuan_tes" value="<%= tujuanTes %>" class="form-control mb-2" placeholder="email Anda (kosongkan = cek koneksi saja)">
+      <button name="aksi" value="tes" class="btn btn-outline-primary w-100"><i class="bi bi-plug"></i> Tes dengan isian di samping</button>
+      <div class="form-text">Tes memakai isian form saat ini tanpa menyimpannya, jadi aman untuk mencoba-coba.</div>
+    </div></div>
+
+    <div class="card mb-3"><div class="card-body small">
+      <h2 class="h6"><i class="bi bi-info-circle"></i> Panduan Sumopod</h2>
+      <ol class="ps-3 mb-2">
+        <li>Masuk ke dashboard Sumopod, buka layanan <b>Email SMTP</b>.</li>
+        <li>Pastikan domain/alamat pengirim sudah <b>diverifikasi</b> (biasanya lewat record DNS SPF/DKIM).</li>
+        <li>Salin <b>host, port, jenis keamanan, username, dan password/API key SMTP</b> ke form ini.</li>
+        <li>Klik <b>Tes</b> dengan email Anda sebagai tujuan, lalu <b>Simpan</b> bila berhasil.</li>
+      </ol>
+      <p class="text-muted mb-0">Jika ragu dengan detail SMTP, tanyakan ke support Sumopod (support@sumopod.com). Password disimpan terenkripsi di database dan tidak pernah ditampilkan kembali.</p>
+    </div></div>
+  </div>
+</div>
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h6 mb-3"><i class="bi bi-bell"></i> Notifikasi Surat Domisili</h2>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" role="switch" name="notif_surat_admin" value="1" id="nAdmin" <%= v.notif_surat_admin === '1' ? 'checked' : '' %>>
+        <label class="form-check-label" for="nAdmin"><b>Ke pengurus</b> saat warga mengajukan surat baru</label>
+      </div>
+      <label class="form-label mt-2">Email penerima pengurus</label>
+      <input name="notif_admin_email" value="<%= v.notif_admin_email %>" class="form-control" placeholder="<%= emailAdminAkun || 'mis. ketua@contoh.id, sekretaris@contoh.id' %>">
+      <div class="form-text">Pisahkan dengan koma. Kosong = dikirim ke email akun admin<%= emailAdminAkun ? ' (' + emailAdminAkun + ')' : ' (belum ada akun admin yang mengisi email — isi di Akun Saya / Akun Pengguna)' %>.</div>
+    </div>
+    <div class="col-md-6">
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" role="switch" name="notif_surat_warga" value="1" id="nWarga" <%= v.notif_surat_warga === '1' ? 'checked' : '' %>>
+        <label class="form-check-label" for="nWarga"><b>Ke warga</b> saat surat disetujui (dengan lampiran PDF) atau ditolak</label>
+      </div>
+      <div class="form-text mt-2">Alamat warga diambil dari email yang diisi saat pengajuan, atau email akun warga di KK tersebut.</div>
+      <label class="form-label mt-2">Alamat aplikasi (untuk tautan di email)</label>
+      <input name="url_aplikasi" value="<%= v.url_aplikasi %>" class="form-control" placeholder="mis. http://192.168.1.10:3000">
+      <div class="form-text">Opsional. Isi alamat yang bisa dibuka warga/pengurus. Kosong = email tanpa tombol tautan.</div>
+    </div>
+  </div>
+</div></div>
+
+<div class="mb-4"><button name="aksi" value="simpan" class="btn btn-success"><i class="bi bi-save"></i> Simpan Pengaturan Email</button></div>
+</form>
+
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h6"><i class="bi bi-clock-history"></i> Riwayat Pengiriman (15 terakhir)</h2>
+  <div class="table-responsive"><table class="table table-sm small mb-0">
+    <thead class="table-light"><tr><th>Waktu</th><th>Jenis</th><th>Tujuan</th><th>Subjek</th><th>Status</th><th>Keterangan</th></tr></thead>
+    <tbody>
+      <% if (!log.length) { %><tr><td colspan="6" class="text-center text-muted">Belum ada email terkirim.</td></tr><% } %>
+      <% log.forEach(l => { %>
+        <tr>
+          <td class="text-nowrap"><%= String(l.waktu).slice(0, 16) %></td>
+          <td><%= l.jenis %></td>
+          <td><%= l.tujuan %></td>
+          <td><%= l.subjek %></td>
+          <td><span class="badge bg-<%= l.status === 'Terkirim' ? 'success' : 'danger' %>"><%= l.status %></span></td>
+          <td class="text-break"><%= l.status === 'Gagal' ? l.keterangan : '' %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</div></div>
+
+<%- contentFor('scripts') %>
+<script>
+  // Isi port otomatis saat memilih jenis keamanan (hanya jika port masih bawaan)
+  const port = document.getElementById('port');
+  document.querySelectorAll('input[name=smtp_keamanan]').forEach(r => r.addEventListener('change', () => {
+    if (['', '25', '465', '587', '2525'].includes(port.value.trim())) port.value = r.dataset.port;
+  }));
+  document.getElementById('lihatPass').addEventListener('click', () => {
+    const p = document.getElementById('pass'); p.type = p.type === 'password' ? 'text' : 'password';
+  });
+</script>

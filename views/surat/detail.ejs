@@ -1,0 +1,63 @@
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-body">
+      <div class="d-flex justify-content-between mb-3">
+        <div>
+          <div class="small text-muted">Status</div>
+          <%- include('../partials/surat-status', { status: s.status }) %>
+          <% if (s.nomor_surat) { %><div class="mt-2 font-monospace"><%= s.nomor_surat %></div><% } %>
+        </div>
+        <% if (s.status === 'Disetujui') { %>
+          <a href="/surat/<%= s.id %>/pdf" target="_blank" class="btn btn-danger align-self-start"><i class="bi bi-printer"></i> Cetak / Unduh PDF</a>
+        <% } %>
+      </div>
+      <table class="table table-sm">
+        <tr><th style="width:38%">Nama</th><td><%= s.nama %></td></tr>
+        <tr><th>NIK</th><td class="font-monospace"><%= s.nik %></td></tr>
+        <tr><th>Tempat, Tgl. Lahir</th><td><%= s.tempat_lahir || '-' %>, <%= h.tanggal(s.tanggal_lahir) %></td></tr>
+        <tr><th>Jenis Kelamin</th><td><%= s.jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' %></td></tr>
+        <tr><th>Agama / Status</th><td><%= s.agama || '-' %> / <%= s.status_perkawinan || '-' %></td></tr>
+        <tr><th>Pekerjaan</th><td><%= s.pekerjaan || '-' %></td></tr>
+        <tr><th>Alamat KTP</th><td><%= s.alamat_ktp %></td></tr>
+        <tr><th>Alamat Domisili</th><td><%= s.alamat_domisili %></td></tr>
+        <tr><th>Tinggal sejak</th><td><%= h.tanggal(s.tinggal_sejak) %></td></tr>
+        <tr><th>Keperluan</th><td><%= s.keperluan %></td></tr>
+        <tr><th>Email warga</th><td><%= s.email_notifikasi || '-' %></td></tr>
+        <tr><th>Diajukan</th><td><%= h.tanggal(s.created_at) %> oleh <%= s.pengaju || '-' %></td></tr>
+        <% if (s.status !== 'Diajukan') { %><tr><th>Diproses oleh</th><td><%= s.pemroses || '-' %></td></tr><% } %>
+        <% if (s.status === 'Disetujui') { %><tr><th>Tanggal surat / Berlaku s.d.</th><td><%= h.tanggal(s.tanggal_surat) %> / <%= h.tanggal(s.berlaku_sampai) %></td></tr><% } %>
+        <% if (s.catatan) { %><tr><th>Alasan ditolak</th><td class="text-danger"><%= s.catatan %></td></tr><% } %>
+      </table>
+      <% if (s.warga_id) { %><a href="/kk/<%= s.kk_id %>" class="small">Lihat data Kartu Keluarga →</a><% } %>
+    </div></div>
+  </div>
+
+  <div class="col-lg-5">
+    <% if (s.status === 'Diajukan') { %>
+      <div class="card mb-3"><div class="card-body">
+        <h2 class="h6">Periksa & rapikan isian</h2>
+        <p class="small text-muted">Pastikan warga ini memang tinggal di alamat domisili di samping.</p>
+        <form method="post" action="/surat/<%= s.id %>/perbarui"><div class="row g-2">
+          <%- include('../partials/surat-fields', { s }) %>
+          <div class="col-12"><label class="form-label">Email warga (kabar persetujuan)</label>
+            <input type="email" name="email_notifikasi" value="<%= s.email_notifikasi || '' %>" class="form-control" placeholder="kosong = pakai email akun warga KK ini"></div>
+          <div class="col-12"><button class="btn btn-sm btn-outline-secondary">Simpan perubahan</button></div>
+        </div></form>
+      </div></div>
+      <div class="card mb-3"><div class="card-body">
+        <form method="post" action="/surat/<%= s.id %>/setujui" data-confirm="Setujui dan terbitkan nomor surat?">
+          <button class="btn btn-success w-100"><i class="bi bi-check-lg"></i> Setujui & Terbitkan Nomor</button>
+        </form>
+        <hr>
+        <form method="post" action="/surat/<%= s.id %>/tolak">
+          <label class="form-label small">Alasan penolakan</label>
+          <textarea name="catatan" class="form-control mb-2" rows="2" required placeholder="mis. Alamat KTP belum lengkap / belum terdaftar sebagai warga"></textarea>
+          <button class="btn btn-outline-danger w-100"><i class="bi bi-x-lg"></i> Tolak</button>
+        </form>
+      </div></div>
+    <% } %>
+    <form method="post" action="/surat/<%= s.id %>/hapus" class="text-end" data-confirm="Hapus data surat ini? Nomor surat yang sudah terbit tidak akan dipakai ulang.">
+      <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Hapus</button>
+    </form>
+  </div>
+</div>

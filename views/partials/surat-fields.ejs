@@ -1,0 +1,9 @@
+<div class="col-12"><label class="form-label">Alamat lengkap sesuai KTP *</label>
+  <textarea name="alamat_ktp" class="form-control" rows="2" required minlength="10" placeholder="mis. Jl. Merdeka No. 5, RT 002/RW 003, Kel. Sukasari, Kec. Bogor Timur, Kota Bogor"><%= s.alamat_ktp || '' %></textarea></div>
+<div class="col-md-5"><label class="form-label">Tinggal di RT ini sejak</label>
+  <input type="date" name="tinggal_sejak" value="<%= s.tinggal_sejak || '' %>" class="form-control"></div>
+<div class="col-md-7"><label class="form-label">Keperluan *</label>
+  <input name="keperluan" value="<%= s.keperluan || '' %>" class="form-control" list="daftar-keperluan" required placeholder="mis. Persyaratan melamar pekerjaan">
+  <datalist id="daftar-keperluan">
+    <% ['Persyaratan melamar pekerjaan', 'Pembukaan rekening bank', 'Pendaftaran sekolah anak', 'Pengurusan BPJS', 'Pengajuan kredit / pinjaman', 'Pengurusan izin usaha', 'Pengurusan SIM / SKCK'].forEach(k => { %><option value="<%= k %>"><% }) %>
+  </datalist></div>

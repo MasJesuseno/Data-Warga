@@ -1,0 +1,69 @@
+const router = require('express').Router();
+const db = require('../config/db');
+const { wrap } = require('../middleware/auth');
+const { pickWarga, validNik, validEmail } = require('../config/helpers');
+
+const daftarKK = async () => (await db.query('SELECT id, no_kk, kepala_keluarga, alamat, no_rumah FROM kartu_keluarga ORDER BY kepala_keluarga'))[0];
+
+function validasi(d) {
+  if (!validNik(d.nik)) return 'NIK harus 16 digit angka.';
+  if (!d.nama || !d.jenis_kelamin) return 'Nama dan jenis kelamin wajib diisi.';
+  if (!d.kk_id) return 'Pilih Kartu Keluarga.';
+  if (d.email && !validEmail(d.email)) return 'Alamat email tidak valid.';
+  return null;
+}
+
+// Daftar warga dengan filter
+router.get('/', wrap(async (req, res) => {
+  const f = { q: (req.query.q || '').trim(), jk: req.query.jk || '', status: req.query.status ?? 'Aktif' };
+  const where = ['1=1'];
+  const params = [];
+  if (f.q) { where.push('(w.nama LIKE ? OR w.nik LIKE ? OR k.no_kk LIKE ? OR w.email LIKE ?)'); params.push(`%${f.q}%`, `%${f.q}%`, `%${f.q}%`, `%${f.q}%`); }
+  if (f.jk) { where.push('w.jenis_kelamin = ?'); params.push(f.jk); }
+  if (f.status) { where.push('w.status = ?'); params.push(f.status); }
+  const [rows] = await db.query(`
+    SELECT w.*, k.no_kk, k.alamat, k.no_rumah FROM warga w JOIN kartu_keluarga k ON k.id = w.kk_id
+    WHERE ${where.join(' AND ')} ORDER BY w.nama`, params);
+  res.render('warga/index', { title: 'Data Warga', rows, f });
+}));
+
+router.get('/tambah', wrap(async (req, res) => {
+  res.render('warga/form', {
+    title: 'Tambah Anggota Keluarga', w: { kk_id: req.query.kk_id, agama: 'Islam', kewarganegaraan: 'WNI' },
+    kkList: await daftarKK(), action: '/warga/tambah',
+  });
+}));
+
+router.post('/tambah', wrap(async (req, res) => {
+  const data = { ...pickWarga(req.body), kk_id: req.body.kk_id || null };
+  const err = validasi(data);
+  if (err) return res.render('warga/form', { title: 'Tambah Anggota Keluarga', w: data, kkList: await daftarKK(), action: '/warga/tambah', error: err });
+  await db.query('INSERT INTO warga SET ?', [data]);
+  req.flash('success', `${data.nama} ditambahkan.`);
+  res.redirect(`/kk/${data.kk_id}`);
+}));
+
+router.get('/:id/edit', wrap(async (req, res) => {
+  const [[w]] = await db.query('SELECT * FROM warga WHERE id = ?', [req.params.id]);
+  if (!w) return res.redirect('/warga');
+  res.render('warga/form', { title: 'Edit Data Warga', w, kkList: await daftarKK(), action: `/warga/${w.id}/edit` });
+}));
+
+router.post('/:id/edit', wrap(async (req, res) => {
+  const data = { ...pickWarga(req.body), kk_id: req.body.kk_id || null };
+  if (['Aktif', 'Pindah', 'Meninggal'].includes(req.body.status)) data.status = req.body.status;
+  const err = validasi(data);
+  if (err) return res.render('warga/form', { title: 'Edit Data Warga', w: { ...data, id: req.params.id }, kkList: await daftarKK(), action: `/warga/${req.params.id}/edit`, error: err });
+  await db.query('UPDATE warga SET ? WHERE id = ?', [data, req.params.id]);
+  req.flash('success', 'Data warga diperbarui.');
+  res.redirect(`/kk/${data.kk_id}`);
+}));
+
+router.post('/:id/hapus', wrap(async (req, res) => {
+  const [[w]] = await db.query('SELECT kk_id FROM warga WHERE id = ?', [req.params.id]);
+  await db.query('DELETE FROM warga WHERE id = ?', [req.params.id]);
+  req.flash('success', 'Data warga dihapus. (Untuk warga pindah/meninggal, sebaiknya gunakan menu Mutasi.)');
+  res.redirect(w ? `/kk/${w.kk_id}` : '/warga');
+}));
+
+module.exports = router;

@@ -1,0 +1,95 @@
+<%- include('../partials/pengaturan-tab', { aktifTab: 'umum' }) %>
+<form method="post" action="/pengaturan" enctype="multipart/form-data">
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 mb-3"><i class="bi bi-geo-alt"></i> Wilayah</h2>
+      <div class="row g-3">
+        <div class="col-6 col-md-3"><label class="form-label">RT *</label>
+          <input name="rt" value="<%= v.rt %>" class="form-control" inputmode="numeric" pattern="\d{1,3}" maxlength="3" required placeholder="001"></div>
+        <div class="col-6 col-md-3"><label class="form-label">RW *</label>
+          <input name="rw" value="<%= v.rw %>" class="form-control" inputmode="numeric" pattern="\d{1,3}" maxlength="3" required placeholder="005"></div>
+        <div class="col-md-6"><label class="form-label">Kampung / Dusun</label>
+          <input name="kampung" value="<%= v.kampung %>" class="form-control" placeholder="mis. Babakan"></div>
+        <div class="col-md-6"><label class="form-label">Desa / Kelurahan</label>
+          <input name="desa" value="<%= v.desa %>" class="form-control" placeholder="mis. Sukamaju"></div>
+        <div class="col-md-6"><label class="form-label">Kecamatan</label>
+          <input name="kecamatan" value="<%= v.kecamatan %>" class="form-control"></div>
+        <div class="col-md-6"><label class="form-label">Kabupaten / Kota</label>
+          <input name="kabupaten_kota" value="<%= v.kabupaten_kota %>" class="form-control" placeholder="mis. Kabupaten Bogor"></div>
+        <div class="col-md-6"><label class="form-label">Provinsi</label>
+          <input name="provinsi" value="<%= v.provinsi %>" class="form-control" list="daftar-provinsi" placeholder="mis. Jawa Barat">
+          <datalist id="daftar-provinsi"><% ['Aceh','Sumatera Utara','Sumatera Barat','Riau','Kepulauan Riau','Jambi','Sumatera Selatan','Kepulauan Bangka Belitung','Bengkulu','Lampung','DKI Jakarta','Jawa Barat','Banten','Jawa Tengah','DI Yogyakarta','Jawa Timur','Bali','Nusa Tenggara Barat','Nusa Tenggara Timur','Kalimantan Barat','Kalimantan Tengah','Kalimantan Selatan','Kalimantan Timur','Kalimantan Utara','Sulawesi Utara','Gorontalo','Sulawesi Tengah','Sulawesi Barat','Sulawesi Selatan','Sulawesi Tenggara','Maluku','Maluku Utara','Papua','Papua Barat','Papua Barat Daya','Papua Tengah','Papua Pegunungan','Papua Selatan'].forEach(p => { %><option value="<%= p %>"><% }) %></datalist></div>
+        <div class="col-md-3"><label class="form-label">Negara</label>
+          <input name="negara" value="<%= v.negara %>" class="form-control"></div>
+        <div class="col-md-3"><label class="form-label">Kode Pos</label>
+          <input name="kode_pos" value="<%= v.kode_pos %>" class="form-control" inputmode="numeric" pattern="\d{5}" maxlength="5"></div>
+      </div>
+      <div class="form-text mt-2">Dipakai di kop surat, laporan PDF/Excel, judul aplikasi, dan isian awal saat menambah Kartu Keluarga baru.</div>
+    </div></div>
+
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 mb-3"><i class="bi bi-person-badge"></i> Pengurus & Surat</h2>
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Nama Ketua RT</label>
+          <input name="ketua_rt" value="<%= v.ketua_rt %>" class="form-control" placeholder="Nama di bawah tanda tangan"></div>
+        <div class="col-md-6"><label class="form-label">Alamat Sekretariat</label>
+          <input name="alamat_sekretariat" value="<%= v.alamat_sekretariat %>" class="form-control"></div>
+        <div class="col-md-6"><label class="form-label">Kode nomor surat</label>
+          <input name="kode_surat" value="<%= v.kode_surat %>" class="form-control" placeholder="<%= 'SKD/RT' + v.rt + '/RW' + v.rw %>">
+          <div class="form-text">Contoh nomor: 001/<%= v.kode_surat || ('SKD/RT' + v.rt + '/RW' + v.rw) %>/X/<%= new Date().getFullYear() %></div></div>
+        <div class="col-md-6"><label class="form-label">Masa berlaku surat</label>
+          <div class="input-group"><input type="number" name="skd_masa_berlaku_bulan" value="<%= v.skd_masa_berlaku_bulan %>" min="1" max="24" class="form-control"><span class="input-group-text">bulan</span></div></div>
+        <div class="col-md-6"><label class="form-label">Iuran bulanan</label>
+          <div class="input-group"><span class="input-group-text">Rp</span><input type="number" name="iuran_bulanan" value="<%= v.iuran_bulanan %>" min="0" class="form-control"></div></div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 mb-3"><i class="bi bi-image"></i> Logo</h2>
+      <div class="preview-gambar mb-2">
+        <% if (v.logo) { %><img src="/logo?v=<%= encodeURIComponent(v.logo) %>" alt="Logo" id="prevLogo">
+        <% } else { %><span class="text-muted small" id="prevLogoKosong">Belum ada logo</span><img id="prevLogo" class="d-none" alt=""><% } %>
+      </div>
+      <input type="file" name="logo" class="form-control" accept="image/png,image/jpeg" data-preview="prevLogo">
+      <div class="form-text">PNG atau JPG, maks. <%= MAX_MB %> MB. Tampil di kop surat, laporan PDF, halaman masuk, dan menu samping.</div>
+      <% if (v.logo) { %><button form="hapusLogo" class="btn btn-sm btn-outline-danger mt-2"><i class="bi bi-trash"></i> Hapus logo</button><% } %>
+    </div></div>
+
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 mb-3"><i class="bi bi-pen"></i> Tanda Tangan Ketua RT</h2>
+      <div class="preview-gambar mb-2">
+        <% if (v.ttd) { %><img src="/pengaturan/ttd?v=<%= encodeURIComponent(v.ttd) %>" alt="Tanda tangan" id="prevTtd">
+        <% } else { %><span class="text-muted small">Belum ada tanda tangan</span><img id="prevTtd" class="d-none" alt=""><% } %>
+      </div>
+      <input type="file" name="ttd" class="form-control" accept="image/png,image/jpeg" data-preview="prevTtd">
+      <div class="form-text">Sebaiknya <b>PNG berlatar transparan</b> (atau JPG berlatar putih bersih), maks. <%= MAX_MB %> MB. Hanya pengurus yang bisa melihat gambar ini; warga hanya melihatnya di PDF surat yang sudah disetujui.</div>
+      <div class="form-check mt-2">
+        <input class="form-check-input" type="checkbox" name="ttd_di_surat" value="1" id="ttdSurat" <%= v.ttd_di_surat === '1' ? 'checked' : '' %>>
+        <label class="form-check-label" for="ttdSurat">Cantumkan tanda tangan di Surat Keterangan Domisili</label>
+      </div>
+      <% if (v.ttd) { %><button form="hapusTtd" class="btn btn-sm btn-outline-danger mt-2"><i class="bi bi-trash"></i> Hapus tanda tangan</button><% } %>
+    </div></div>
+  </div>
+</div>
+<div class="mb-4"><button class="btn btn-success"><i class="bi bi-save"></i> Simpan Pengaturan</button></div>
+</form>
+
+<form id="hapusLogo" method="post" action="/pengaturan/hapus/logo" data-confirm="Hapus logo?"></form>
+<form id="hapusTtd" method="post" action="/pengaturan/hapus/ttd" data-confirm="Hapus tanda tangan Ketua RT?"></form>
+
+<%- contentFor('scripts') %>
+<script>
+  // Pratinjau gambar sebelum disimpan
+  document.querySelectorAll('input[type=file][data-preview]').forEach(inp => inp.addEventListener('change', () => {
+    const img = document.getElementById(inp.dataset.preview);
+    const f = inp.files[0];
+    if (!f) return;
+    img.src = URL.createObjectURL(f);
+    img.classList.remove('d-none');
+    const kosong = img.previousElementSibling;
+    if (kosong && kosong.tagName === 'SPAN') kosong.remove();
+  }));
+</script>

@@ -1,0 +1,44 @@
+<div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
+  <div class="btn-group">
+    <a href="/iuran?tahun=<%= tahun - 1 %>" class="btn btn-outline-secondary"><i class="bi bi-chevron-left"></i></a>
+    <span class="btn btn-outline-secondary disabled fw-bold">Tahun <%= tahun %></span>
+    <a href="/iuran?tahun=<%= tahun + 1 %>" class="btn btn-outline-secondary"><i class="bi bi-chevron-right"></i></a>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/laporan/export/iuran.xlsx?tahun=<%= tahun %>" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+    <a href="/iuran/bayar?tahun=<%= tahun %>" class="btn btn-success"><i class="bi bi-plus-lg"></i> Catat Pembayaran</a>
+  </div>
+</div>
+<p class="small text-muted">Total iuran terkumpul <%= tahun %>: <b><%= h.rupiah(total) %></b>. Klik <i class="bi bi-dash-circle text-muted"></i> untuk mencatat bayar, klik <i class="bi bi-check-circle-fill text-success"></i> untuk melihat / membatalkan.</p>
+<div class="card"><div class="table-responsive">
+  <table class="table table-sm table-bordered mb-0 iuran-grid">
+    <thead class="table-light"><tr><th>#</th><th>Kepala Keluarga</th><% for (let b = 1; b <= 12; b++) { %><th><%= h.BULAN[b].slice(0,3) %></th><% } %><th>Lunas</th></tr></thead>
+    <tbody>
+      <% if (!kkList.length) { %><tr><td colspan="15" class="text-center text-muted py-4">Belum ada KK.</td></tr><% } %>
+      <% kkList.forEach((k, i) => { const m = map[k.id] || {}; %>
+        <tr>
+          <td><%= i + 1 %></td>
+          <td><a href="/kk/<%= k.id %>"><%= k.kepala_keluarga %></a></td>
+          <% for (let b = 1; b <= 12; b++) { const p = m[b]; %>
+            <td class="iuran-cell">
+              <% if (p) { %>
+                <div class="dropdown">
+                  <a href="#" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' title="<%= h.rupiah(p.jumlah) %> · <%= h.tanggal(p.tanggal_bayar) %>"><i class="bi bi-check-circle-fill text-success"></i></a>
+                  <div class="dropdown-menu p-2 small">
+                    <div><%= h.BULAN[b] %> <%= tahun %>: <b><%= h.rupiah(p.jumlah) %></b></div>
+                    <div class="text-muted mb-2">Dibayar <%= h.tanggal(p.tanggal_bayar) %></div>
+                    <form method="post" action="/iuran/<%= p.id %>/hapus" data-confirm="Batalkan pembayaran ini? Catatan kas terkait juga dihapus.">
+                      <button class="btn btn-sm btn-outline-danger w-100">Batalkan</button></form>
+                  </div>
+                </div>
+              <% } else { %>
+                <a href="/iuran/bayar?kk_id=<%= k.id %>&tahun=<%= tahun %>&bulan=<%= b %>"><i class="bi bi-dash-circle text-muted"></i></a>
+              <% } %>
+            </td>
+          <% } %>
+          <td><b><%= Object.keys(m).length %></b>/12</td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div></div>

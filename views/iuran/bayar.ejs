@@ -1,0 +1,37 @@
+<div class="card" style="max-width:760px"><div class="card-body">
+<form method="get" action="/iuran/bayar" id="pilihKK" class="row g-3 mb-2">
+  <div class="col-md-8"><label class="form-label">Kartu Keluarga *</label>
+    <select name="kk_id" class="form-select" onchange="this.form.submit()" required>
+      <option value="">- pilih KK -</option>
+      <% kkList.forEach(k => { %><option value="<%= k.id %>" <%= String(f.kk_id)===String(k.id)?'selected':'' %>><%= k.kepala_keluarga %> — <%= k.no_kk %></option><% }) %>
+    </select></div>
+  <div class="col-md-4"><label class="form-label">Tahun *</label>
+    <input type="number" name="tahun" value="<%= f.tahun %>" class="form-control" onchange="this.form.submit()"></div>
+</form>
+
+<% if (f.kk_id) { %>
+<form method="post" action="/iuran/bayar">
+  <input type="hidden" name="kk_id" value="<%= f.kk_id %>">
+  <input type="hidden" name="tahun" value="<%= f.tahun %>">
+  <label class="form-label">Bulan yang dibayar *</label>
+  <div class="row row-cols-3 row-cols-md-6 g-2 mb-3">
+    <% for (let b = 1; b <= 12; b++) { const lunas = sudah.includes(b); %>
+      <div class="col">
+        <input type="checkbox" class="btn-check" name="bulan" value="<%= b %>" id="b<%= b %>" <%= lunas ? 'disabled' : '' %> <%= f.bulan.includes(b) && !lunas ? 'checked' : '' %>>
+        <label class="btn btn-sm w-100 <%= lunas ? 'btn-success' : 'btn-outline-success' %>" for="b<%= b %>"><%= h.BULAN[b].slice(0,3) %><%= lunas ? ' ✓' : '' %></label>
+      </div>
+    <% } %>
+  </div>
+  <div class="row g-3">
+    <div class="col-md-4"><label class="form-label">Jumlah per bulan (Rp) *</label><input type="number" name="jumlah" value="<%= f.jumlah %>" min="1" class="form-control" required></div>
+    <div class="col-md-4"><label class="form-label">Tanggal bayar *</label><input type="date" name="tanggal_bayar" value="<%= f.tanggal_bayar %>" class="form-control" required></div>
+    <div class="col-md-4"><label class="form-label">Keterangan</label><input name="keterangan" class="form-control"></div>
+  </div>
+  <div class="mt-4">
+    <button class="btn btn-success"><i class="bi bi-save"></i> Simpan Pembayaran</button>
+    <a href="/iuran?tahun=<%= f.tahun %>" class="btn btn-light">Batal</a>
+  </div>
+  <p class="small text-muted mt-2 mb-0">Bulan berwarna hijau penuh sudah lunas. Pembayaran otomatis tercatat di Buku Kas.</p>
+</form>
+<% } %>
+</div></div>
