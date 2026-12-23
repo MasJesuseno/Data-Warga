@@ -155,3 +155,50 @@ test('siklus surat oleh sekretaris tercatat', async () => {
   const [r] = await q("SELECT aksi FROM log_aktivitas WHERE objek = 'Surat' ORDER BY id");
   assert.deepEqual(r.map((x) => x.aksi), ['Tambah', 'Ubah', 'Setujui', 'Batalkan', 'Tambah', 'Tolak', 'Hapus']);
 });
+
+test('edit akun portal dari halaman Edit Data Warga', async () => {
+  const kk = await buatKK(90); const w = await buatWarga(kk, 91, kepala); const lain = await buatWarga(await buatKK(95), 96);
+  assert.match((await ketua.minta(`/warga/${w}/edit`)).teks, /belum punya akun portal/);
+  await ketua.minta('/users/tambah', { username: 'portal90', nama: 'Portal', role: 'warga', kk_id: kk, password: 'awal-12345' });
+  const akun = () => satu("SELECT * FROM users WHERE kk_id = ? AND role = 'warga'", [kk]);
+  const a = await akun(); const url = `/warga/${w}/akun/${a.id}`;
+  const warga = new Klien();
+  await warga.masuk('portal90', 'awal-12345');
+  await warga.minta('/ganti-password', { lama: 'awal-12345', baru: 'milik-warga', konfirmasi: 'milik-warga' });
+  assert.match((await ketua.minta(`/warga/${w}/edit`)).teks, /value="portal90"/);
+
+  // Tanpa password: sesi & password warga tetap
+  const isi = { username: 'keluarga90', nama: 'Keluarga 90', email: 'k90@contoh.com', password: '' };
+  assert.equal((await ketua.minta(url, isi)).ke, `/warga/${w}/edit`);
+  let b = await akun();
+  assert.deepEqual([b.username, b.nama, b.email, b.wajib_ganti_password], ['keluarga90', 'Keluarga 90', 'k90@contoh.com', 0]);
+  assert.equal((await warga.minta('/portal')).status, 200);
+
+  // Isian salah ditolak, ketikan tidak hilang
+  for (const [ubah, pesan] of [[{ username: 'ADMIN' }, /sudah dipakai/], [{ username: 'a b' }, /Username 3-50/], [{ nama: ' ' }, /Nama akun wajib/], [{ email: 'salah' }, /email akun tidak valid/], [{ password: 'pendek' }, /minimal 8/]]) {
+    const r = await ketua.minta(url, { ...isi, nama: 'Ketikan', ...ubah });
+    assert.equal(r.status, 200); assert.match(r.teks, pesan);
+    if (!ubah.nama) assert.match(r.teks, /value="Ketikan"/);
+  }
+  assert.deepEqual(await akun(), b);
+
+  // Ganti password: sesi lama putus, wajib ganti saat masuk
+  await ketua.minta(url, { ...isi, password: 'reset-12345' });
+  assert.equal((await warga.minta('/portal')).ke, '/login');
+  await warga.masuk('keluarga90', 'reset-12345');
+  assert.equal((await warga.minta('/portal')).ke, '/ganti-password');
+  assert.doesNotMatch(JSON.stringify((await q('SELECT * FROM log_aktivitas'))[0]), /reset-12345/);
+
+  // Sekretaris tetap bisa mengedit warga, tetapi tidak akunnya; akun keluarga lain / pengurus tidak bisa disentuh
+  const s = await sekre.minta(`/warga/${w}/edit`);
+  assert.equal(s.status, 200); assert.doesNotMatch(s.teks, /akun-portal|keluarga90/);
+  assert.equal((await sekre.minta(url, isi)).status, 403);
+  b = await akun();
+  await ketua.minta(`/warga/${lain}/akun/${a.id}`, { ...isi, username: 'dibajak' });
+  const adm = await satu("SELECT * FROM users WHERE username = 'admin'");
+  await ketua.minta(`/warga/${w}/akun/${adm.id}`, { ...isi, username: 'dibajak' });
+  assert.deepEqual(await akun(), b);
+  assert.equal((await satu('SELECT username FROM users WHERE id = ?', [adm.id])).username, 'admin');
+  const err = await ketua.minta(`/warga/${w}/edit`, { nik: '1', nama: 'X', kk_id: kk });
+  assert.equal(err.status, 200); assert.match(err.teks, /NIK harus 16 digit/); assert.match(err.teks, /akun-portal/);
+});

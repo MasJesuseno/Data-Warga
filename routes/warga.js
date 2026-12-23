@@ -1,7 +1,9 @@
 const router = require('express').Router();
+const bcrypt = require('bcryptjs');
 const db = require('../config/db');
-const { wrap } = require('../middleware/auth');
-const { pickWarga, validNik, validEmail } = require('../config/helpers');
+const { wrap, requireAkses } = require('../middleware/auth');
+const { boleh } = require('../config/peran');
+const { MIN_PASSWORD, pickWarga, validNik, validEmail } = require('../config/helpers');
 
 const { catat } = require('../config/log');
 const { daftarKK, kkAktif } = require('../config/kk');
@@ -45,10 +47,20 @@ router.post('/tambah', wrap(async (req, res) => {
   res.redirect(`/kk/${data.kk_id}`);
 }));
 
+// Halaman edit: data warga + akun login portal keluarganya (akun hanya untuk Ketua / Admin)
+async function tampilEdit(req, res, { w, kkId, error, isianAkun }) {
+  let akun = [];
+  if (boleh(req.session.user, 'sistem')) {
+    [akun] = await db.query("SELECT id, username, nama, email, wajib_ganti_password FROM users WHERE kk_id = ? AND role = 'warga' ORDER BY id", [kkId]);
+    if (isianAkun) akun = akun.map((a) => (a.id === isianAkun.id ? { ...a, ...isianAkun } : a));
+  }
+  res.render('warga/form', { title: 'Edit Data Warga', w, akun, akunKk: kkId, kkList: await daftarKK(kkId), action: `/warga/${w.id}/edit`, error });
+}
+
 router.get('/:id/edit', wrap(async (req, res) => {
   const [[w]] = await db.query('SELECT * FROM warga WHERE id = ?', [req.params.id]);
   if (!w) return res.redirect('/warga');
-  res.render('warga/form', { title: 'Edit Data Warga', w, kkList: await daftarKK(w.kk_id), action: `/warga/${w.id}/edit` });
+  await tampilEdit(req, res, { w, kkId: w.kk_id });
 }));
 
 router.post('/:id/edit', wrap(async (req, res) => {
@@ -59,7 +71,7 @@ router.post('/:id/edit', wrap(async (req, res) => {
   if (!lama) return res.redirect('/warga');
   const akanAktif = (data.status || lama.status) === 'Aktif' || String(data.kk_id) !== String(lama.kk_id);
   const err = validasi(data) || (akanAktif && !(await kkAktif(data.kk_id)) && 'Kartu Keluarga ini sudah diarsipkan. Aktifkan dulu KK-nya, atau pilih KK lain.');
-  if (err) return res.render('warga/form', { title: 'Edit Data Warga', w: { ...data, id: req.params.id }, kkList: await daftarKK(lama.kk_id), action: `/warga/${req.params.id}/edit`, error: err });
+  if (err) return tampilEdit(req, res, { w: { ...data, id: lama.id }, kkId: lama.kk_id, error: err });
   await db.query('UPDATE warga SET ? WHERE id = ?', [data, req.params.id]);
   // Nama kepala keluarga di KK ikut berubah bila namanya diperbaiki di sini
   if (data.hubungan_keluarga === 'Kepala Keluarga' && data.nama !== lama.nama) {
@@ -68,6 +80,37 @@ router.post('/:id/edit', wrap(async (req, res) => {
   await catat(req, { aksi: 'Ubah', objek: 'Warga', id: lama.id, ringkasan: `${lama.nama} (NIK ${lama.nik})`, lama, baru: data });
   req.flash('success', 'Data warga diperbarui.');
   res.redirect(`/kk/${data.kk_id}`);
+}));
+
+// Ubah akun login portal milik keluarga warga ini. Password kosong = tidak diubah.
+router.post('/:id/akun/:akunId', requireAkses('sistem'), wrap(async (req, res) => {
+  const [[w]] = await db.query('SELECT * FROM warga WHERE id = ?', [req.params.id]);
+  if (!w) return res.redirect('/warga');
+  const [[lama]] = await db.query("SELECT id, username, nama, email FROM users WHERE id = ? AND kk_id = ? AND role = 'warga'", [req.params.akunId, w.kk_id]);
+  if (!lama) { req.flash('danger', 'Akun portal tidak ditemukan pada keluarga ini.'); return res.redirect(`/warga/${w.id}/edit`); }
+
+  const isi = (k) => String(req.body[k] || '').trim();
+  const baru = { username: isi('username'), nama: isi('nama'), email: isi('email') || null };
+  const password = String(req.body.password || '');
+  const gagal = (error) => tampilEdit(req, res, { w, kkId: w.kk_id, error, isianAkun: { id: lama.id, ...baru } });
+  if (!/^[a-zA-Z0-9_.]{3,50}$/.test(baru.username)) return gagal('Username 3-50 karakter (huruf, angka, titik, garis bawah).');
+  if (!baru.nama) return gagal('Nama akun wajib diisi.');
+  if (baru.email && !validEmail(baru.email)) return gagal('Alamat email akun tidak valid.');
+  if (password && password.length < MIN_PASSWORD) return gagal(`Password baru minimal ${MIN_PASSWORD} karakter.`);
+
+  const ubah = { ...baru };
+  if (password) Object.assign(ubah, { password_hash: await bcrypt.hash(password, 10), wajib_ganti_password: 1 });
+  try {
+    // versi_sesi naik saat password diganti, sehingga semua perangkat keluar
+    await db.query('UPDATE users SET ?, versi_sesi = versi_sesi + ? WHERE id = ?', [ubah, password ? 1 : 0, lama.id]);
+  } catch (e) {
+    if (e.code === 'ER_DUP_ENTRY') return gagal('Username sudah dipakai akun lain.');
+    throw e;
+  }
+  await catat(req, { aksi: 'Ubah', objek: 'Akun', id: lama.id, ringkasan: `Akun portal ${lama.username}`, lama, baru });
+  if (password) await catat(req, { aksi: 'Ubah', objek: 'Akun', id: lama.id, ringkasan: `Password akun ${baru.username} direset` });
+  req.flash('success', password ? 'Akun portal diperbarui. Warga akan diminta mengganti password saat masuk.' : 'Akun portal diperbarui.');
+  res.redirect(`/warga/${w.id}/edit`);
 }));
 
 router.post('/:id/hapus', wrap(async (req, res) => {
